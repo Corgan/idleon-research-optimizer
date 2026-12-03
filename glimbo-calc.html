@@ -43,6 +43,23 @@ th,td{text-align:right;padding:6px;border-bottom:1px solid #35415e;white-space:n
 th{position:sticky;top:0;background:var(--bg2)}th:first-child,td:first-child{text-align:left}
 .css-setup-tip{position:fixed;z-index:10000;display:none;max-width:min(360px,calc(100vw - 16px));padding:12px;background:#101729;border:1px solid var(--cyan);border-radius:6px;box-shadow:0 4px 20px #0008;overflow-wrap:anywhere;pointer-events:none;line-height:1.5}
 [hidden]{display:none!important}
+#acquisition{margin-top:24px}
+#acquisition>h2{color:var(--accent);font-size:1.2em}
+#acquisition .toolbar{gap:12px}
+#acquisition .toolbar label{min-width:0;max-width:100%;flex:1 1 160px}
+#acquisition select,#acquisition input{width:100%}
+#acquisition .acq-check{display:flex;align-items:center;gap:8px}
+#acquisition .acq-check input{width:18px;min-height:18px;flex:none}
+.acq-actions{display:flex;gap:10px;margin:14px 0}
+.acq-actions button{font:inherit;color:var(--text);background:var(--bg3);border:1px solid #555;border-radius:5px;min-height:38px;padding:8px 14px;cursor:pointer}
+.acq-actions [data-action="run"]{background:var(--accent);border-color:var(--accent)}
+.acq-actions button:disabled{opacity:.5;cursor:default}
+#acquisition progress{width:100%;margin:10px 0;accent-color:var(--accent)}
+.acq-results{margin-top:14px}
+.acq-eta{color:var(--cyan);font-weight:600}
+#acquisition td.acq-notes{white-space:normal;text-align:left;line-height:1.5;color:var(--text2)}
+#acquisition td.error{white-space:normal;text-align:left}
+.acq-results>.muted{grid-column:1/-1}
 @media(max-width:520px){.main{padding:10px}.trade{padding:12px}.toolbar label{flex:1 1 140px}#search{width:100%}}
 </style>
 </head>
@@ -57,14 +74,15 @@ th{position:sticky;top:0;background:var(--bg2)}th:first-child,td:first-child{tex
     <label>Find material or upgrade<input type="search" id="search" placeholder="Search trades"></label>
   </div>
   <p id="status" class="muted" role="status">Undiscounted reference from the first trade. Load a save for your counts and discounts.</p>
-  <p class="muted">Each material has its own paid-trade count. Bonus upgrade levels do not advance its price. Cumulative costs sum only the displayed trades; balances and affordability are not modeled.</p>
+  <p class="muted">Each material has its own paid-trade count. Bonus upgrade levels do not advance its price. Cumulative costs sum only the displayed trades. Acquisition estimates below use the next saved quote, independently of this graph window.</p>
   <div id="cards" class="cards"></div>
   <p id="empty" hidden>No matching trades.</p>
   <details><summary>Price formula and breakpoint</summary>
     <p class="muted">Before companion discounts, the price is (1 + n + 1.5 &times; n) &times; scale<sup>n</sup>, with a 25% Event Shop discount if owned. Below one billion, the companion multiplier has a 0.2 minimum and the price is floored, with a minimum of one. At one billion or above, the minimum multiplier becomes 0.01 and no rounding is applied. Pet+ can therefore cause a downward jump. Here n is this material's completed paid trades, not its Vault upgrade level. Discounts are held fixed throughout each curve.</p>
   </details>
+  <section id="acquisition"></section>
 </main>
 <script type="module" src="./js/ui/site-nav.js"></script>
-<script type="module" src="./js/ui/glimbo.js?v=glimbo-icons-2"></script>
+<script type="module" src="./js/ui/glimbo.js?v=glimbo-acquisition-2"></script>
 </body>
 </html>

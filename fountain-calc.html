@@ -154,10 +154,19 @@ h1 span { color: var(--accent); }
 <script type="module">
 'use strict';
 
-import { saveData } from './js/state.js';
+import { saveData as importedSaveData } from './js/state.js';
 import { initSaveLoader } from './js/ui/save-loader.js';
 import { fmtVal } from './js/renderers/format.js';
-import * as F from './js/stats/systems/w5/fountain.js';
+import * as F from './js/stats/systems/w5/fountain.js?v=fountain-scenario-1';
+
+var saveData = importedSaveData;
+var _scenario = { reindeerPlus: false, omega: false };
+
+function _refreshScenario() {
+  if (_simWorker) { _simWorker.terminate(); _simWorker = null; }
+  saveData = F.fountainScenario(importedSaveData, _scenario);
+  _renderAll();
+}
 
 // ========== FORMATTING ==========
 function fmtNum(n) {
@@ -260,7 +269,7 @@ function fmtTime(sec) {
 initSaveLoader({
   target: '#save-area',
   onLoad: function() {
-    _renderAll();
+    _refreshScenario();
   },
   auth: true
 });
@@ -908,6 +917,11 @@ function _renderAll() {
   var html = '';
 
   // ===== TAB BAR =====
+  html += '<div class="section"><h2>Theoretical bonuses</h2>';
+  html += '<div style="display:flex;flex-wrap:wrap;gap:8px 20px;">';
+  html += '<label style="display:inline-flex;align-items:center;gap:8px;min-height:38px;"><input type="checkbox" id="scenario-reindeer"' + (_scenario.reindeerPlus ? ' checked' : '') + '> Reindeer+</label>';
+  html += '<label style="display:inline-flex;align-items:center;gap:8px;min-height:38px;"><input type="checkbox" id="scenario-omega"' + (_scenario.omega ? ' checked' : '') + '> Omega Arcade Fountain speed</label></div>';
+  html += '</div>';
   html += '<div class="tabs">';
   html += '<div class="tab active" data-tab="overview">Overview</div>';
   html += '<div class="tab" data-tab="currency">Currency</div>';
@@ -1667,6 +1681,14 @@ function _renderAll() {
 
   el.innerHTML = html;
 
+  [['scenario-reindeer', 'reindeerPlus'], ['scenario-omega', 'omega']].forEach(function(entry) {
+    document.getElementById(entry[0]).addEventListener('change', function() {
+      _scenario[entry[1]] = this.checked;
+      _refreshScenario();
+      document.getElementById(entry[0]).focus({ preventScroll: true });
+    });
+  });
+
   // Restore active tab
   if (_prevTabId !== 'overview') {
     el.querySelectorAll('.tab').forEach(function(t) { t.classList.toggle('active', t.dataset.tab === _prevTabId); });
@@ -2380,7 +2402,7 @@ function _renderSim(uLvs, mLvs, desired) {
   var currencies = [];
   for (var t = 0; t < 9; t++) currencies[t] = F.fountCurrencyAvail(saveData, t);
 
-  _simWorker = new Worker('./js/fountain-sim-worker.js', { type: 'module' });
+  var worker = _simWorker = new Worker('./js/fountain-sim-worker.js?v=fountain-scenario-1', { type: 'module' });
   _simWorker.postMessage({
     saveData: saveData,
     uLvs: uLvs,
@@ -2393,6 +2415,7 @@ function _renderSim(uLvs, mLvs, desired) {
   });
 
   _simWorker.onmessage = function(e) {
+    if (_simWorker !== worker) return;
     var msg = e.data;
     if (msg.type === 'progress') {
       var pctEl = document.getElementById('sim-pct');
@@ -2411,6 +2434,7 @@ function _renderSim(uLvs, mLvs, desired) {
   };
 
   _simWorker.onerror = function(err) {
+    if (_simWorker !== worker) return;
     el.innerHTML = '<div style="color:#e57373;padding:16px;">\u2717 Worker error: ' + _escAttr(err.message || err) + '</div>';
     _simWorker.terminate();
     _simWorker = null;

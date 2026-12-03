@@ -3,6 +3,7 @@
 
 import { cosmoUpgBase, holesBolaiaPerLv, holesMeasBase, holesMeasType } from '../../data/w5/hole.js';
 import { arcadeBonus } from '../w2/arcade.js';
+import { companionBonusForSave } from '../../data/common/companions.js';
 import { getLOG } from '../../../formulas.js';
 import { tomeQTY, computeTomeScore } from '../w4/tome-score.js';
 import { deathNoteRank } from '../w7/research-math.js';
@@ -10,6 +11,19 @@ import { numCharacters, klaData } from '../../../save/data.js';
 import { DeathNoteMobs, MapAFKtarget, MapDetails, NinjaInfo } from '../../data/game/customlists.js';
 
 // ========== CONSTANTS ==========
+export function fountainScenario(saveData, { reindeerPlus = false, omega = false } = {}) {
+  var scenario = { ...saveData };
+  if (omega) {
+    scenario.arcadeUpgData = (saveData.arcadeUpgData || []).slice();
+    scenario.arcadeUpgData[68] = 102;
+  }
+  if (reindeerPlus) {
+    var nativeMulti = companionBonusForSave(27, saveData) === 1 ? 2 : 1;
+    scenario.fountainArcadeBonus68 = Number(arcadeBonus(68, scenario)) / nativeMulti * 2.5;
+  }
+  return scenario;
+}
+
 export var WATER_NAMES = ['Blue', 'Yellow', 'Green'];
 export var WATER_COLORS = ['#64b5f6', '#ffe066', '#a5d6a7'];
 export var WATERS_IMPLEMENTED = 3;
@@ -329,6 +343,7 @@ function _overkillQTY(saveData) {
 }
 
 function _arcadeBonus68(saveData) {
+  if (saveData.fountainArcadeBonus68 !== undefined) return saveData.fountainArcadeBonus68;
   return +arcadeBonus(68, saveData);
 }
 

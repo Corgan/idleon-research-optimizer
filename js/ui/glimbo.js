@@ -5,6 +5,7 @@ import { glimboCostInputs, glimboCostProjection } from '../stats/systems/w7/glim
 import { entityName } from '../stats/entity-names.js';
 import { fmtVal } from '../renderers/format.js';
 import { iconHtml, loadUiAssets, installIconFallback, esc, showTip, hideTip } from './combat-sim-picker.js';
+import { mountGlimboAcquisition } from './glimbo-acquisition.js?v=glimbo-acquisition-2';
 
 const cards = document.getElementById('cards');
 const start = document.getElementById('start');
@@ -17,6 +18,7 @@ const open = new Set();
 const selected = new Map();
 const definitions = glimboTrades();
 installIconFallback(cards);
+const acquisition = mountGlimboAcquisition(document.getElementById('acquisition'));
 
 function tooltip(anchor, html) {
   showTip(anchor, html);
@@ -179,10 +181,11 @@ loadUiAssets().then(render).catch(error => {
   assetError = error.message;
   render();
 });
-initSaveLoader({ target: '#save-area', auth: true, onLoad(S) {
+initSaveLoader({ target: '#save-area', auth: true, onLoad(S, raw, metadata) {
   const first = inputs === null;
   inputs = glimboCostInputs(S, optionsListData);
   start.querySelector('[value="saved"]').disabled = false;
   if (first) start.value = 'saved';
   render();
+  acquisition.load(raw, metadata);
 } });

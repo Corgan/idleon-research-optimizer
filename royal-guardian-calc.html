@@ -2226,7 +2226,8 @@
         return `<img class="royal-map-line" src="./assets/royal-guardian/RGline${family}.png" alt="" style="left:${((source.x - 75) / 811) * 100}%;top:${((source.y - 27) / 433) * 100}%;width:${(distance / 811) * 100}%;transform:rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)">`;
       }
       function mapResource(S, m, resource) {
-        const grade = Math.max(0, Math.min(49, Math.floor(n(R.resourceGrade(S, resource.index)))));
+        const grade = Math.max(0, Math.floor(n(R.resourceGrade(S, resource.index))));
+        const spriteGrade = Math.min(49, grade);
         const detail = m.details[resource.index] || { remaining: 0, rate: 0 };
         const banked = session.mapOverlayMode === "banked";
         const bankedAvailable = !banked || m.resetProjectionAvailable === true;
@@ -2243,7 +2244,7 @@
         const statusBadge = ["resources", "banked"].includes(session.mapOverlayMode) && !session.rangeFinderMode ? `<span class="royal-map-resource-status${banked ? " banked" : ready ? " ready" : empty ? " empty" : ""}" title="${status}" aria-hidden="true">${visibleStatus}</span>` : "";
         const gradeBadge = session.mapOverlayMode === "grades" && !session.rangeFinderMode ? `<span class="royal-map-resource-grade" aria-hidden="true"><span>${grade}</span></span>` : "";
         const selected = session.mapSelectionKind === "resource" && resource.index === session.selectedResource;
-        return `<button class="royal-map-node${selected ? " selected" : ""}" data-map-resource="${resource.index}" style="${mapPoint(resource.x, resource.y)}" aria-pressed="${selected ? "true" : "false"}" aria-label="Resource ${resource.index + 1}, currency slot ${resource.currencySlot}, grade ${grade}, ${state}, ${status}">${statusBadge}${gradeBadge}<img src="./assets/royal-guardian/RGresB${grade}.png" alt=""><img src="./assets/royal-guardian/RGres${resource.currencySlot}.png" alt=""></button>`;
+        return `<button class="royal-map-node${selected ? " selected" : ""}" data-map-resource="${resource.index}" style="${mapPoint(resource.x, resource.y)}" aria-pressed="${selected ? "true" : "false"}" aria-label="Resource ${resource.index + 1}, currency slot ${resource.currencySlot}, grade ${grade}, ${state}, ${status}">${statusBadge}${gradeBadge}<img src="./assets/royal-guardian/RGresB${spriteGrade}.png" alt=""><img src="./assets/royal-guardian/RGres${resource.currencySlot}.png" alt=""></button>`;
       }
       function mapOutpost(S, row) {
         const position = R.outpostMapPosition(row.mapIdx);

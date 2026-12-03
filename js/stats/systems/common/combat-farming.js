@@ -30,12 +30,17 @@ export function combatFarmingOptions(raw) {
 
 export function combatFarmingMaps(raw, charIdx) {
   const chars = characterOptions(raw);
+  const indexed = read => {
+    const values = [];
+    for (const character of chars) values[character.ci] = read(character.ci);
+    return values;
+  };
   const snapshot = {
-    saveData: { holesData: readRawKey(raw, 'Holes') || [], lv0AllData: chars.map(c => readRawKey(raw, 'Lv0_' + c.ci) || []),
-      questCompleteData: chars.map(c => readRawKey(raw, 'QuestComplete_' + c.ci) || {}) },
-    klaData: chars.map(c => readRawKey(raw, 'KLA_' + c.ci) || []),
-    currentMapData: chars.map(c => readRawKey(raw, 'CurrentMap_' + c.ci)),
-    currentMapDataAvailable: chars.map(c => readRawKey(raw, 'CurrentMap_' + c.ci) != null),
+    saveData: { holesData: readRawKey(raw, 'Holes') || [], lv0AllData: indexed(ci => readRawKey(raw, 'Lv0_' + ci) || []),
+      questCompleteData: indexed(ci => readRawKey(raw, 'QuestComplete_' + ci) || {}) },
+    klaData: indexed(ci => readRawKey(raw, 'KLA_' + ci) || []),
+    currentMapData: indexed(ci => readRawKey(raw, 'CurrentMap_' + ci)),
+    currentMapDataAvailable: indexed(ci => readRawKey(raw, 'CurrentMap_' + ci) != null),
     optionsListData: combatFarmingOptions(raw).values || [], dreamData: readRawKey(raw, 'Dream') || [],
   };
   const reachable = reachableCombatSimMapIds(charIdx, snapshot);
