@@ -143,7 +143,9 @@ function _rift0(sim) { return Number(sim.state.special?.rift?.rift0 ?? sim.saveD
 export function riftMobIdx(sim) { const r = _rift0(sim); return r - 70 * Math.floor(r / 70); }
 export function riftMobHP(sim) {
   const r = _rift0(sim);
-  return 5e6 * Math.pow(1.11 + 0.02 * Math.min(1, r / 10) + (0.08 * Math.min(1, Math.max(0, r - 10) / 20) + 0.18 * Math.min(1, Math.max(0, r - 20) / 23)), r);
+  return 5e6 * Math.pow(10, 3 * Math.max(0, Math.min(1, r - 64)))
+    * Math.pow(1.11 + 0.02 * Math.min(1, r / 10) + (0.08 * Math.min(1, Math.max(0, r - 10) / 20) + 0.18 * Math.min(1, Math.max(0, r - 20) / 23)), r)
+    * Math.pow(4.5, Math.max(0, r - 64));
 }
 
 // ActionBlock("WormholeMob", t, i) (src 80340): queue `i` wormhole spawns of type t.

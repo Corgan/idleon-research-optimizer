@@ -23,6 +23,7 @@ import { computeCardSetBonus } from './cards.js';
 import { vaultUpgBonus } from './vault.js';
 import { computeStarSignBonus } from './starSign.js';
 import { achieveStatus } from './achievement.js';
+import { oreMunchBonus } from './account-progress.js';
 import { talent } from './talent.js';
 import { computeShrine } from '../w3/construction.js';
 import { computePrayerReal } from '../w3/prayer.js';
@@ -427,6 +428,7 @@ function _buildCombatInputs(saveData, charIdx, mapIdx, opts) {
   put('multiKillPerTier', () => _num(computeMultiKillPerTier(ci, ctx, { mapIdx: map })), 'WorkbenchStuff("MultiKill_perTier")');
   put('towerInfo2', () => Number(S.towerData?.[2]) || 0, 'TowerInfo[2] (OverkillStuffs(3) gate)');
   put('overkillExponent', () => (map >= 300 ? 5 : 2), 'DNSM.OverkillEXPONENT');
+  put('overkillTierCap', () => Math.round(49 + (Number(D.optionsListData[670]) || 0)), 'MaxOverkillTierz: Celestial skull count');
   put('multiKillPlay', () => _num(computeVialByKey('MultiKillPlay', S, ci)), 'DNSM.AlchVials.MultiKillPlay');
 
   // ---------------------------------------------------------------------------
@@ -1011,6 +1013,7 @@ function _playerInputs({ S, ci, map, raw, put, unavailable, resolveId, values, e
     return {
       killroy4: _num(computeKillroyBonus(4, S)), shopUpg49: _num(shopUpgBonus(49, S)),
       vial7masta: _num(computeVialByKey('7masta', S, ci)), button4: _num(computeButtonBonus(4, S)),
+      oreMunchDrops: oreMunchBonus(S, 1, 4),
       companion38: _num(companionBonusForSave(38, S)), etc101: etc('101'), etc106: etc('106'),
       cardFmRat: _num(computeCardLv('fm_rat', S)),
       meritoc25: _num(computeMeritocBonusz(25, S, ci)),

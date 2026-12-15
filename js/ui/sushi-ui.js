@@ -8,6 +8,7 @@ import { renderBreakdownTree } from './dash-breakdowns.js';
 import { _bNode } from '../stats/node-helpers.js';
 import { label } from '../stats/entity-names.js';
 import { arcadeBonus } from '../stats/systems/w2/arcade.js';
+import { oreMunchBonus } from '../stats/systems/common/account-progress.js';
 import { fmtNum as _fmt } from '../renderers/format.js';
 import { superBitType, eventShopOwned } from '../game-helpers.js';
 import { computeButtonBonus } from '../stats/defs/helpers.js';
@@ -98,6 +99,7 @@ function _getExternalSources() {
   const _gb = idx => gbWith(saveData.gridLevels, saveData.shapeOverlay, idx, _gbCtx);
   const mineFloor = saveData.stateR7?.[4] || 0;
   return {
+    oreMunchCurrency: oreMunchBonus(saveData, 3, 2),
     gridBonus189: _gb(189),
     gridBonus188: _gb(188),
     arcade67: arcadeBonus(67, saveData),

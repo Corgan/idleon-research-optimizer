@@ -10,6 +10,7 @@ import { getBribeBonus } from '../w3/bribe.js';
 import { vaultUpgBonus } from './vault.js';
 import { computeCarryStampBonus } from '../w1/stamp.js';
 import { computeStarSignBonus } from './starSign.js';
+import { resourceFundBonus, dailyGiftBonus } from './account-progress.js';
 
 var TYPE_CONFIG = {
   bOre: { field: 'Mining', stamp: 'MinCap' },
@@ -85,7 +86,9 @@ export function computeMaxCapacity(saveData, charIdx, itemType, ctx) {
   var gemPurchases = Number(saveData.gemItemsData?.[58]) || 0;
   var materialTalent = config.material ? _resolved(talent, 78, ctx) : 0;
   var allCarryPct = _value(allCarryStamp) + _value(carryStars);
-  var value = capacityFromFactors(allCapBase + baseCarry, {
+  var miningBase = config.field === 'Mining'
+    ? resourceFundBonus(saveData, 0, 3) + dailyGiftBonus(saveData, 0, 2) : 0;
+  var value = capacityFromFactors(allCapBase + baseCarry + miningBase, {
     categoryStampPct: _value(categoryStamp),
     gemPurchases: gemPurchases,
     allCarryPct: allCarryPct,
@@ -100,6 +103,7 @@ export function computeMaxCapacity(saveData, charIdx, itemType, ctx) {
     allCapBase: allCapBase,
     vault11: vault11,
     bundleBase: bundleBase,
+    miningBase: miningBase,
     categoryStamp: categoryStamp,
     allCarryStamp: allCarryStamp,
     carryStars: carryStars,

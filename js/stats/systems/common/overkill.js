@@ -1,5 +1,5 @@
 // ===== OVERKILL TIER CALCULATION =====
-// Computes OverkillStuffs("2") — the raw overkill tier (1-51).
+// Computes OverkillStuffs("2") with the saved Celestial skull tier cap.
 // CurrentMap controls the exponent; AFKtarget controls monster HP.
 
 import { DeathNoteMobs, MapAFKtarget, MapDetails, NinjaInfo, StarSigns } from '../../data/game/customlists.js';
@@ -310,7 +310,7 @@ export function computeOverkillActive(charIdx, ctx, opts) {
  * Compute overkill tier for a character on their current map.
  * Game logic: OverkillStuffs("2")
  *   OverkillEXPONENT = (CurrentMap >= 300) ? 5 : 2
- *   tier = 1; for s=0..49: if maxDmg >= MonsterHP * exp * exp^(s+1) then tier = s+2
+ *   tier starts at 1, advances by 10 when possible, and clamps to 49 + Celestial completions.
  *
  * @param {number} charIdx
  * @param {object} ctx - must include saveData
@@ -336,14 +336,10 @@ export function computeOverkillTier(charIdx, ctx, opts) {
 
   var okExp = target.exponent;
   var tier = 1;
-  for (var s = 0; s < 50; s++) {
-    var threshold = monsterHP * okExp * Math.pow(okExp, s + 1);
-    if (maxDmg >= threshold) {
-      tier = s + 2;
-    } else {
-      break;
-    }
-  }
+  var cap = Math.round(49 + (Number(optionsListData[670]) || 0));
+  while (tier < cap && maxDmg >= monsterHP * okExp * Math.pow(okExp, tier))
+    tier = Math.round(tier + (maxDmg >= monsterHP * okExp * Math.pow(okExp, tier + 9) ? 10 : 1));
+  tier = Math.min(cap, tier);
 
   return { tier: tier, maxDmg: maxDmg, monsterHP: monsterHP, mapIdx: mapIdx, afkTarget: monsterKey, exponent: okExp, partial: false };
 }

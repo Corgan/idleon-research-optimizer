@@ -7,14 +7,14 @@ import { readRawKey, saveRoot, characterOptions } from './systems/common/combat-
 import { PRISMA_SOURCE_COVERAGE } from './data/prisma-source-coverage.js';
 
 const COMPUTED_REFERENCE_REVIEW = {
-  sourceHash: '955b2ebe976e85f48b1de2ed14c61c9b2514703be0dca9d47516bc00fc110206',
+  sourceHash: 'ad4ccabaaeb6a073a9afc727dd010dd7de20aa116649625c03639039bc4b3cba',
   cache: {
-    67073: 'Purchased/equipped bubble iteration, partial HP/MP scaling and class-pass cache construction.',
-    67075: 'Second cache pass applies the color multibubble to its declared indices.',
-    67077: 'Slab-count post-pass scales W2/A2/M2 and W4/A4/M4.',
-    67078: 'Tome, logged-in level and class-family level post-passes.',
-    67079: 'Class-family zeroing and cleared-W6-map count for Y6.',
-    67081: 'Y6 cache replacement before the independent vial-cache rebuild.',
+    67099: 'Purchased/equipped bubble iteration, partial HP/MP scaling and class-pass cache construction.',
+    67101: 'Second cache pass applies the color multibubble to its declared indices.',
+    67103: 'Slab-count post-pass scales W2/A2/M2 and W4/A4/M4.',
+    67104: 'Tome, logged-in level and class-family level post-passes.',
+    67105: 'Class-family zeroing and cleared-W6-map count for Y6.',
+    67107: 'Y6 cache replacement before the independent vial-cache rebuild.',
   },
 };
 
@@ -24,10 +24,10 @@ export function prismaSourceCoverage(effect) {
     if (PRISMA_SOURCE_COVERAGE.sourceHash === COMPUTED_REFERENCE_REVIEW.sourceHash) {
       if (row.owner === 'scripts.ActorEvents_124' && row.method === '_customBlock_TalentCalc') {
         explanation = row.kind === 'computed-cache-read' ? COMPUTED_REFERENCE_REVIEW.cache[row.line] || ''
-          : row.kind === 'computed-base-call' && row.line === 67073
+          : row.kind === 'computed-base-call' && row.line === 67099
             ? 'Base bubble iteration feeds cache construction, not a separate final outcome.' : '';
       } else if (row.owner === 'scripts.ActorEvents_232' && row.method === '_event_4'
-          && row.kind === 'computed-base-call' && row.line === 72512) {
+          && row.kind === 'computed-base-call' && row.line === 72600) {
         explanation = 'Selected bubble tooltip preview; numerical base bonus is already measured separately.';
       }
     }

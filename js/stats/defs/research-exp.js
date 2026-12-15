@@ -29,7 +29,8 @@ import { menagerieUnlockOwned, menagerieBoostQTY, menagerieBoostLevel, petArenaC
 import { clamWorkBonus } from '../systems/w7/clamworks.js';
 import { equipSetBonus } from '../data/common/equipment.js';
 import { label } from '../entity-names.js';
-import { dreamData } from '../../save/data.js';
+import { dreamData, optionsListData } from '../../save/data.js';
+import { oreMunchBonus, celestialSkullBonus } from '../systems/common/account-progress.js';
 import { etcBonus } from '../systems/common/etcBonus.js';
 import { computeRiftSkillBonus } from '../systems/w4/rift.js';
 
@@ -249,6 +250,7 @@ export default createDescriptor({
     var masteryAdditive = 10 * computeRiftSkillBonus(19, 0, saveData)
       + 15 * computeRiftSkillBonus(19, 3, saveData);
     items.push({ name: 'Research Skill Mastery', val: masteryAdditive });
+    items.push({ name: 'Ore Muncher Research EXP', val: oreMunchBonus(saveData, 1, 3) });
     var totalAdd = 0;
     for (var i = 0; i < items.length; i++) totalAdd += items[i].val;
 
@@ -287,6 +289,7 @@ export default createDescriptor({
     multItems.push({ name: label('Button', 0), val: 1 + buttonBonus0 / 100, fmt: 'x', note: buttonPresses + ' presses' });
 
     multItems.push({ name: label('Arcade', 63), val: 1 + arcade63 / 100, fmt: 'x', children: _arcade63.children });
+    multItems.push({ name: 'Celestial Skulls', val: celestialSkullBonus(optionsListData[670], 2), fmt: 'x' });
 
     // KillroyBonuses(5) is already a multiplier.
     var killroy5raw = computeKillroyBonus(5, saveData);

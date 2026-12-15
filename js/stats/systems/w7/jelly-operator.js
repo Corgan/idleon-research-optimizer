@@ -22,6 +22,7 @@ import { SHAPE_BONUS_PCT, SHAPE_NAMES, gridBonusPerLv } from '../../data/w7/rese
 import { gbWith } from './research-math.js';
 import { computePaletteBonus, legendPTSbonus } from './spelunking.js';
 import { isUpgradeDoubled } from './menagerie.js';
+import { oreMunchBonus } from '../common/account-progress.js';
 import { rogBonusQTY } from './sushi.js';
 import { arcadeBonus } from '../w2/arcade.js';
 import { fmtVal } from '../../../renderers/format.js';
@@ -573,6 +574,7 @@ function _jellyCurrencyRuntimeFactors(S, fever, totalCellLevel) {
     * (1 + grid187 / 100)
     * (1 + jellyFeverBonus(S, 2, 0, 0, fever) / 100)
     * (1 + (S?.bundlesData?.ban_j ? 1 : 0))
+    * (1 + oreMunchBonus(S, 4, 3) / 100)
     * (1 + jellyCompletionBonus(24, S) / 100);
   return {
     beforeDps,
@@ -729,6 +731,7 @@ export function jellyBloodcellBreakdown(S, fever, options = {}) {
       children: [{ label: `${feverModeName(fever)} Fever`, value: jellyFeverBonus(S, 2, 0, 0, fever), unit: '%' }],
     },
     { label: 'Jelly bundle', value: 1 + (S?.bundlesData?.ban_j ? 1 : 0), unit: 'x' },
+    { label: 'Ore Muncher', value: 1 + oreMunchBonus(S, 4, 3) / 100, unit: 'x' },
     { label: 'Apol obstruction reward', value: 1 + jellyCompletionBonus(24, S) / 100, unit: 'x', rewardIndex: 24 },
     {
       label: jellyUpgradeData(12)?.name || 'DPS Biometrics',

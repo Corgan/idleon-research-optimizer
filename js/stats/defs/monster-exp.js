@@ -51,6 +51,7 @@ import { computeCompassBonus, computeTotalTitanKills } from '../systems/w7/compa
 import { computeArcaneMapMultiBon } from '../systems/mc/tesseract.js';
 import { bubbaRoGBonuses } from '../systems/w7/bubba.js';
 import { menagerieBoostQTY, petArenaCrucBonus } from '../systems/w7/menagerie.js';
+import { celestialSkullBonus } from '../systems/common/account-progress.js';
 import { statueBonus } from '../systems/w7/royal-guardian.js';
 import { computeCardSetBonus } from '../systems/common/cards.js';
 import { safe, rval, createDescriptor, computeButtonBonus } from './helpers.js';
@@ -196,6 +197,7 @@ export default createDescriptor({
     var menagerieB23 = menagerieBoostQTY(s, 23);
     var compMult = (1 + 9 * comp37) * (1 + comp33) * (1 + 4 * comp160)
       * (1 + comp32) * (1 + 0.2 * crucible15) * (1 + menagerieB23 / 100)
+      * celestialSkullBonus(optionsListData[670], 0)
       * (1 + comp34) * (1 + comp145)
       * (1 + 0.4 * comp168) * (1 + Math.min(0.5, comp128))
       * (1 + jellyClassExp30 / 100) * (1 + jellyClassExp62 / 100);

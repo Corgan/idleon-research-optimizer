@@ -224,7 +224,10 @@ export function overkillState(sim) {
   let tier = 1;
   let active = 0;
   if (hp > 0) {
-    for (let s = 0; 50 > s && maxDmg >= hp * ex * Math.pow(ex, s + 1); s++) tier = s + 2;
+    const cap = v.overkillTierCap === undefined ? 49 : N(v.overkillTierCap);
+    while (tier < cap && maxDmg >= hp * ex * Math.pow(ex, tier))
+      tier = Math.round(tier + (maxDmg >= hp * ex * Math.pow(ex, tier + 9) ? 10 : 1));
+    tier = Math.min(cap, tier);
     active = maxDmg >= hp * ex && 0.5 < N(v.towerInfo2) && acc > 1.5 * N(def.Defence) ? 1 : 0;
   } else active = N(v.overkillActive) === 1 ? 1 : 0;
   if (_overridden(sim, 'overkillActive')) active = N(v.overkillActive) === 1 ? 1 : 0;
@@ -957,6 +960,7 @@ function _monsterKillTail(sim, mon, dx) {
     }
   }
   sim.progress.omegaKill(mon);
+  sim.progress.celestialKill(mon);
   const nk = (NinjaInfo[30] || []).indexOf(type);
   if (String(sim.scene.name || '').indexOf('Tutorial') === -1 && 0.5 <= N(v.emporium7) && nk !== -1) {
     const n105 = st.ninja105 || (st.ninja105 = []);

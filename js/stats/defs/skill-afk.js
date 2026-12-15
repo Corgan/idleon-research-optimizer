@@ -20,6 +20,7 @@ import { bubbleValByKey, computeVialByKey } from '../systems/w2/alchemy.js';
 import { computeStarSignBonus } from '../systems/common/starSign.js';
 import { eventShopOwned } from '../../game-helpers.js';
 import { label } from '../entity-names.js';
+import { resourceFundBonus, dailyGiftBonus } from '../systems/common/account-progress.js';
 import { etcBonus } from '../systems/common/etcBonus.js';
 import { talent } from '../systems/common/talent.js';
 import { arcade } from '../systems/w2/arcade.js';
@@ -242,8 +243,20 @@ export default createDescriptor({
       sourceTerm('Bubble: ' + skillType + ' AFK', bubbleBonus)
     );
     if (skillEtcTerm) skillChildren.push(skillEtcTerm);
+    if (skillType === 'Mining') {
+      var miningExtras = [
+        sourceTerm('Resource Fund', resourceFundBonus(s, 0, 7)),
+        resolverTerm(etcBonus, '111', ctx),
+        sourceTerm('Daily Gifts', dailyGiftBonus(s, 0, 3)),
+      ];
+      skillSum += sumTerms(miningExtras);
+      skillChildren.push(...miningExtras);
+    }
 
     var val = (sk.base + (skillSum + afkAll) / 100) * afkAllMulti;
+    if (skillType === 'Mining' && [3, 25, 33, 34, 35, 44, 45].includes(Number(ctx.mapIdx)) && val > 1) {
+      val = 1 + Math.pow(val - 1, 0.2);
+    }
     val = Math.max(0.01, val);
 
     if (val !== val || val == null) val = 0.01;

@@ -25,6 +25,7 @@ import { achieveStatus } from '../common/achievement.js';
 import { computeCardLv } from '../common/cards.js';
 import { votingBonusz } from '../../systems/w2/voting.js';
 import { computeEmperorBon } from './emperor.js';
+import { oreMunchBonus } from '../common/account-progress.js';
 import { computeStatueBonusGiven } from '../common/stats.js';
 import { legendPTSbonus, computePaletteBonus } from '../../systems/w7/spelunking.js';
 import { rogBonusQTY } from '../../systems/w7/sushi.js';
@@ -430,6 +431,7 @@ function _computeFactors(twinIdx, saveData, activeCharIdx) {
   // Emperor
   var emperor0 = computeEmperorBon(0, s) || 0;
   var emperorMulti = 1 + emperor0 / 100;
+  var oreMunchStealth = oreMunchBonus(s, 2, 2);
 
   // RoG (sushi)
   var rogPct = rogBonusQTY(32, s.cachedUniqueSushi || 0) || 0;
@@ -451,7 +453,7 @@ function _computeFactors(twinIdx, saveData, activeCharIdx) {
     * factor4 * factor17 * factor20
     * factorAlchStar * factorStatue * factorCards * factorAchieve
     * factorGemstone * factorVoting * factorLamp * factorBUpg
-    * fractalMulti * emperorMulti * rogMulti * jellyStealthMulti * shhMulti * comp163Multi;
+    * fractalMulti * emperorMulti * (1 + oreMunchStealth / 100) * rogMulti * jellyStealthMulti * shhMulti * comp163Multi;
 
   return {
     baseStealth: baseStealth,
@@ -466,7 +468,7 @@ function _computeFactors(twinIdx, saveData, activeCharIdx) {
       factorAlchStar, factorStatue, statue26, factorCards, cardLv,
       factorAchieve, ach368, factorGemstone, gem0, factorVoting, vote25,
       factorLamp, lamp21, factorBUpg, bUpg54: bUpg54v,
-      fractal6, emperor0, rogPct, jellyStealthPct, nk23, comp163,
+      fractal6, emperor0, oreMunchStealth, rogPct, jellyStealthPct, nk23, comp163,
       fractalMulti, emperorMulti, rogMulti, jellyStealthMulti, shhMulti, comp163Multi,
     },
   };
@@ -585,6 +587,7 @@ export function buildStealthBreakdown(twinIdx, floor, allTwinFloors, saveData, a
       node('Combined bonus', 2 * b.fractal6 * b.sneakLv, null, { fmt: '%' }),
     ], { fmt: 'x', note: '1 + 2 × unlock × Sneaking level / 100' }),
     _pctFactorNode('Emperor: Sneaking Stealth', b.emperor0),
+    _pctFactorNode('Ore Muncher: Sneaking Stealth', b.oreMunchStealth),
     _pctFactorNode('RoG: Sneaking Stealth', b.rogPct),
     _pctFactorNode('Jelly Operator: Sneaking Stealth', b.jellyStealthPct),
     _pctFactorNode('Shh! Ninja Knowledge', b.nk23),

@@ -21,6 +21,7 @@ import afkGainsDesc from '../stats/defs/research-afk-gains.js';
 import { buildTree } from '../stats/tree-builder.js';
 import { getCatalog } from '../stats/registry.js';
 import { resetVaultKillzCache } from '../stats/systems/common/vaultKillz.js';
+import { oreMunchBonus } from '../stats/systems/common/account-progress.js';
 
 function parseRoyalArray(save, key) {
   const parsed = parseSaveKey(save, key);
@@ -40,6 +41,26 @@ function parseAnvilArray(value) {
       && Object.keys(value).every(key => key === 'length' || /^\d+$/.test(key)))
     return Array.from({ length: value.length }, (_, index) => parseAnvilArray(value[index]));
   return value;
+}
+
+function parseAccountProgress(save, key) {
+  function row(value) {
+    if (Array.isArray(value)) return value.map(cell);
+    if (!value || typeof value !== 'object') throw new Error('Invalid saved ' + key + ' row.');
+    const keys = Object.keys(value);
+    if (!keys.every(k => k === 'length' || /^(0|[1-9]\d*)$/.test(k)))
+      throw new Error('Invalid saved ' + key + ' indices.');
+    const indices = keys.filter(k => k !== 'length').map(Number);
+    const length = value.length ?? (indices.length ? Math.max(...indices) + 1 : 0);
+    if (!Number.isInteger(length) || length < 0 || length > 4096 || indices.some(i => i >= length))
+      throw new Error('Invalid saved ' + key + ' length.');
+    return Array.from({ length }, (_, i) => cell(value[i]));
+  }
+  function cell(value) {
+    return value != null && typeof value === 'object' ? row(value) : value;
+  }
+  const parsed = parseSaveKey(save, key);
+  return parsed == null ? [] : row(parsed);
 }
 
 function parseItemPair(save, orderKey, quantityKey) {
@@ -78,6 +99,11 @@ export function loadSaveData(raw) {
   // Parse additional save data
   const olaRaw = parseSaveKey(save, 'OptLacc') || [];
   assignState({ olaData: olaRaw });
+  assignState({
+    resourceFundData: parseAccountProgress(save, 'ResFund'),
+    dailyGiftsData: parseAccountProgress(save, 'DailyGifts'),
+    dailyGiftPlushData: parseAccountProgress(save, 'DailyGiftPlush'),
+  });
   assignState({ towerData: parseSaveKey(save, 'Tower') || [] });
   const spelunkRaw = parseSaveKey(save, 'Spelunk') || [];
   assignState({ spelunkData: spelunkRaw });
@@ -539,7 +565,8 @@ export function recomputeDerivedBonuses() {
     gbWith(saveData.gridLevels, saveData.shapeOverlay, 51, _abmCtx);
   assignState({
     externalResearchPct: _researchAdditivePct,
-    cachedExtPctExSticker: _researchAdditivePct - _stickerVal - _gridAdd - (rexp.masteryAdditivePct || 0),
+    cachedExtPctExSticker: _researchAdditivePct - _stickerVal - _gridAdd - (rexp.masteryAdditivePct || 0)
+      - oreMunchBonus(saveData, 1, 3),
     comp52TrueMulti: (1 + companionBonusForSave(52, saveData)) * (1 + companionBonusForSave(153, saveData) + companionLevel2(153, saveData)),
     cachedRoyalResearch: Math.max(1, outpostROGBonus(saveData, 1)),
     // 2026-10-16 Research EXP terms the sim cannot recompute from grid levels.

@@ -503,7 +503,7 @@ export function computeGalleryBaseStat(charIdx, ctx, statName) {
   }
 
   // Premhat base stat
-  var hats = premhatOn || capevineOn ? (sp[46] || []) : [];
+  var hats = premhatOn ? (sp[46] || []) : [];
   var premhatTotal = 0;
   var premhatCh = [];
   for (var hi = 0; hi < hats.length; hi++) {
@@ -530,25 +530,24 @@ export function computeGalleryBaseStat(charIdx, ctx, statName) {
 
   var capes = capevineOn ? sp[54] || [] : [];
   if (capes.length && ['Weapon_Power', 'STR', 'AGI', 'WIS', 'LUK', 'Defence'].includes(statName)) {
-    // Native InitializeCapeBonuses overwrites bases with Hatrack + the last cape.
-    var capeKey = capes[capes.length - 1];
-    var capeBase = Number(ITEMS[capeKey]?.[statName]) || 0;
-    var capeMulti = capevineBonusMulti(saveData, capes.length - 1);
-    var capeValue = premhatTotal + capeMulti * capeBase;
-    var capeChildren = ctx.formulaDetails ? [
-      _statFormula('Hatrack cached base', premhatTotal,
-        _statSum('Hatrack cached base', [formulaConstant(0), ...premhatCh])),
-      _statFormula(label('Item', capeKey), capeMulti * capeBase, op('Final deposited cape base', 'multiply',
-        formulaInput('Cape Vine multiplier', capeMulti),
-        formulaInput('Base ' + statName, capeBase, 'ITEMS.' + capeKey + '.' + statName))),
-    ] : [
-      node('Hatrack cached base', premhatTotal, premhatCh, { fmt: 'raw' }),
-      node(label('Item', capeKey), capeMulti * capeBase, null, { fmt: 'raw' }),
-    ];
+    var capeValue = 0;
+    var capeChildren = [];
+    for (var cvi = 0; cvi < capes.length; cvi++) {
+      var capeKey = capes[cvi];
+      var capeBase = Number(ITEMS[capeKey]?.[statName]) || 0;
+      var capeMulti = capevineBonusMulti(saveData, cvi);
+      var capeStat = capeMulti * capeBase;
+      capeValue += capeStat;
+      capeChildren.push(ctx.formulaDetails
+        ? _statFormula(label('Item', capeKey), capeStat, op('Deposited cape base', 'multiply',
+          formulaInput('Cape Vine multiplier', capeMulti),
+          formulaInput('Base ' + statName, capeBase, 'ITEMS.' + capeKey + '.' + statName)))
+        : node(label('Item', capeKey), capeStat, null, { fmt: 'raw' }));
+    }
     children.push(ctx.formulaDetails
       ? _statFormula('Cape Vine Base ' + statName, capeValue, _statSum('Cape Vine cached base', capeChildren))
       : node('Cape Vine Base ' + statName, capeValue, capeChildren,
-        { fmt: 'raw', note: 'Native cache: Hatrack base plus the final deposited cape only' }));
+        { fmt: 'raw' }));
     total += capeValue;
   }
 

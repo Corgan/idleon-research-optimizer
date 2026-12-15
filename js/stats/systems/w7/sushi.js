@@ -318,6 +318,7 @@ export function computeCurrencyMulti(upgLevels, sushiData, uniqueSushi, knowledg
     * (1 + Math.min(1, hasBundleV))
     * (1 + surchargeSum / 100)
     * (1 + (knowledgeTotals?.[0] || 0) / 100)
+    * (1 + (externalSources?.oreMunchCurrency || 0) / 100)
     * (1 + buttonBonus2 / 100)
     * (1 + gridBonus189 / 100)
     * (1 + upgradeQTY(40, upgLevels, dbl) / 100)

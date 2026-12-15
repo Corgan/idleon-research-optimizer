@@ -2,6 +2,8 @@
 // Normal-mode SkillStats efficiency dispatch plus Spelunking's separate formula.
 
 import { getLOG } from '../../formulas.js';
+import { cardLv } from '../systems/common/cards.js';
+import { arcade } from '../systems/w2/arcade.js';
 import {
   emmData,
   equipOrderData,
@@ -45,6 +47,7 @@ import { obolMiscMulti } from '../systems/w7/menagerie.js';
 import { computeStampBonusOfTypeX } from '../systems/w1/stamp.js';
 import { createDescriptor } from './helpers.js';
 import { label } from '../entity-names.js';
+import { oreMunchBonus, resourceFundBonus, dailyGiftBonus } from '../systems/common/account-progress.js';
 import {
   computeAllBaseSkillEffDetail,
   computeAllEfficienciesDetail,
@@ -341,7 +344,7 @@ function _mining(charIdx, ctx, shared) {
   var talent142 = rval(talent, 142, ctx);
   var inner = Math.pow(statsDN, 1.3)
     + Math.pow(str + 1, 0.6) * (1 + talent142 / 100)
-    + _stamp('BaseMinEff', charIdx, saveData) + shared.allBaseSkillEff;
+    + _stamp('BaseMinEff', charIdx, saveData) + shared.allBaseSkillEff + resourceFundBonus(saveData, 0, 0);
   var value = 12 + inner
     * (1 + level / 200)
     * (1 + (_box(charIdx, 'MinEffPct') + computeCalcTalent(43, 0, charIdx, saveData)) / 100)
@@ -349,10 +352,25 @@ function _mining(charIdx, ctx, shared) {
     * _goldFoodMultiplier('MiningEff', charIdx, saveData)
     * (1 + (rval(talent, 85, ctx) + rval(etcBonus, '10', ctx)
       + 10 * computeRiftSkillBonus(0, 1, saveData) + _vote(7, ctx)
-      + _num(getSetBonus('COPPER_SET', charIdx))) / 100)
+      + _num(getSetBonus('COPPER_SET', charIdx)) + resourceFundBonus(saveData, 0, 1)) / 100)
     * (1 + (_card(24, 0, charIdx, saveData) + _starSign('Mining', charIdx, saveData)
       + _vial('MinEff', charIdx, saveData) + computeMonumentROGbonus(0, 0, saveData)) / 100)
     * (1 + statsDN / 100)
+    * (1 + resourceFundBonus(saveData, 0, 2) / 100)
+    * (1 + 0.25 * cardLv('Ore1', saveData))
+    * (1 + rval(etcBonus, '110', ctx) / 100)
+    * (1 + rval(etcBonus, '112', ctx) / 100)
+    * (1 + 0.5 * cardLv('Ore3', saveData))
+    * (1 + rval(arcade, 75, ctx) / 100)
+    * (1 + 0.75 * cardLv('Ore6', saveData))
+    * (1 + cardLv('Ore7', saveData))
+    * (1 + 1.5 * cardLv('Ore11', saveData))
+    * (1 + 2 * cardLv('Ore13', saveData))
+    * (1 + oreMunchBonus(saveData, 1, 0) / 100)
+    * (1 + oreMunchBonus(saveData, 3, 0) / 100)
+    * (1 + dailyGiftBonus(saveData, 0, 0) / 100)
+    * (1 + oreMunchBonus(saveData, 5, 0) / 100)
+    * (1 + oreMunchBonus(saveData, 6, 0) / 100)
     * (1 + computeCachedSkillBubble('MinEff', charIdx, ctx) / 100)
     * _resourceTalent(101, 'Copper', ctx)
     * shared.allEfficiencies;

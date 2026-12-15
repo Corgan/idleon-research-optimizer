@@ -45,6 +45,7 @@ import { eventShopOwned, superBitType } from '../../../game-helpers.js';
 import { getLOG } from '../../../formulas.js';
 import { achieveStatus } from '../common/achievement.js';
 import { jellyRewardBonus } from '../../data/w7/jelly-operator.js';
+import { oreMunchBonus } from '../common/account-progress.js';
 import { menagerieBoostQTY, menagerieUnlockOwned, nightmarinerBonus } from '../w7/menagerie.js';
 
 export var CHEST_TIER_NAMES = ['Tier 0', 'Tier 1', 'Tier 2', 'Tier 3', 'Tier 4', 'Tier 5'];
@@ -774,7 +775,8 @@ export function boatArtifactMultiplier(boatIdx, saveData, options) {
     * davey * (1 + lab / 100) * (1 + lore / 100) * (1 + pristine / 100)
     * (1 + vote / 100) * (1 + companion43) * Math.max(1, companion56 / 5)
     * (1 + monument / 100)
-    * (1 + exotic / 100) * (1 + palette / 100) * spelunk;
+    * (1 + exotic / 100) * (1 + oreMunchBonus(saveData, 0, 2) / 100)
+    * (1 + palette / 100) * spelunk;
 
   return { value: value, additive: additive, factors: { artifact: artifact, captain: captain,
     shiny: shiny, fractal: fractal, bribe: bribe, legendary: legendary,

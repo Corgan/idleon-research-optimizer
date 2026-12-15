@@ -8,6 +8,7 @@ import { goldFoodBonuses } from '../systems/common/goldenFood.js';
 import { companions } from '../systems/common/companions.js';
 import { vault } from '../systems/common/vault.js';
 import { cardLv } from '../systems/common/cards.js';
+import { oreMunchBonus, resourceFundBonus, dailyGiftBonus } from '../systems/common/account-progress.js';
 import { votingBonusz } from '../systems/w2/voting.js';
 import { getBribeBonus } from '../systems/w3/bribe.js';
 import { label } from '../entity-names.js';
@@ -699,13 +700,29 @@ export default createDescriptor({
       calcTalent = safe(computeCalcTalent, sk.calcTalentRow[0], sk.calcTalentRow[1], ci, ctx.saveData);
     }
 
-    var rawVal = allSkillxpMULTI * (1 + (perSkillSources + allSkillxpz + calcTalent) / 100);
+    var miningFactors = skillType === 'Mining' ? [
+      resolverTerm(etcBonus, '109', ctx),
+      sourceTerm('Resource Fund', resourceFundBonus(s, 0, 6)),
+      ...[[2, 80], [5, 150], [8, 250], [10, 300], [12, 500]].map(([id, amount]) =>
+        sourceTerm('Ore ' + id + ' card', amount * cardLv('Ore' + id, s))),
+      resolverTerm(arcade, 74, ctx),
+      ...[0, 2, 4].map(ore => sourceTerm('Ore Muncher ' + ore, oreMunchBonus(s, ore, 0))),
+      sourceTerm('Daily Gifts', dailyGiftBonus(s, 0, 1)),
+    ] : [];
+    var expMultiplier = allSkillxpMULTI;
+    for (var factor of miningFactors) expMultiplier *= 1 + factor.val / 100;
+    var rawVal = skillType === 'Mining'
+      ? expMultiplier * (1 + perSkillSources / 100 + (allSkillxpz + calcTalent) / 100)
+      : expMultiplier * (1 + (perSkillSources + allSkillxpz + calcTalent) / 100);
     var val = sk.clamp === false ? rawVal : Math.max(0.1, rawVal);
 
     if (val !== val || val == null) val = 1;
 
     var children = [];
     children.push(allSkillxpMULTIDetail);
+    children.push(...miningFactors.map(factor => ({
+      name: factor.name, val: 1 + factor.val / 100, fmt: 'x', children: [factor],
+    })));
     if (skillTerms) {
       var additive = [
         { name: skillType + ' specific sources', val: perSkillSources, fmt: '%', children: skillTerms },

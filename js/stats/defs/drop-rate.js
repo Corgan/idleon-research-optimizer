@@ -9,6 +9,8 @@ import { drBonus as cglunkoDropRate } from '../systems/w5/cglunko.js';
 import { computeDungeonDropRate, isDungeonMap } from '../systems/w2/dungeon.js';
 import { jellyRewardBonus } from '../data/w7/jelly-operator.js';
 import { menagerieBoostQTY } from '../systems/w7/menagerie.js';
+import { celestialSkullBonus } from '../systems/common/account-progress.js';
+import { optionsListData } from '../../save/data.js';
 import { formulaInput as input, formulaConstant as c, formulaOperation as op } from '../formula-tree.js';
 
 function _poolSum(name, items) {
@@ -190,7 +192,8 @@ export default createDescriptor({
     var rogJellyMult = 1 + (pv(6) + jelly14) / 100;
     var comp26x160 = Math.max(1, Math.min(1.3, 1 + c26) * (1 + 0.5 * c160));
     var comp50Mult = Math.max(1, Math.min(1.01, 1 + c50 / 2500));
-    dr = dr * (1 + pv(2) / 100) * (1 + royalStatue1 / 100) * (1 + menagerieB24 / 100) * (1 + pv(3) / 100) * (1 + fam32 / 100)
+    var celestial = celestialSkullBonus(optionsListData[670], 1);
+    dr = dr * (1 + pv(2) / 100) * (1 + royalStatue1 / 100) * (1 + menagerieB24 / 100) * celestial * (1 + pv(3) / 100) * (1 + fam32 / 100)
       * comp168Mult * comp132Mult * rogJellyMult * Math.max(1, pv(7)) * (1 + pv(8) / 100)
       * (1 + pv(9) / 100) * (1 + pv(10) / 100) * (1 + pv(11) / 100);
     dr = dr * (1 + pv(12) / 100) * (1 + pv(13) / 100) * (1 + pv(14) / 100);
@@ -227,6 +230,7 @@ export default createDescriptor({
       multiply(percent(source(2)));
       multiply(percent(input('Royal statue bonus', royalStatue1)));
       multiply(percent(input('Menagerie Drop Rate boost', menagerieB24)));
+      multiply(input('Celestial skull multiplier', celestial));
       multiply(percent(source(3)));
       const family = computeFamBonusQTYs(ctx.charIdx || 0, S, { formulaDetails: true });
       multiply(percent(family[32] ? { ...family[32], name: 'Family Drop Rate bonus' }
@@ -258,6 +262,7 @@ export default createDescriptor({
     allPostItems.push(pm[2]);
     allPostItems.push({ name: 'Royal Statue 1', val: royalStatue1, fmt: '+', note: 'RoyalG StatueBon(1)' });
     allPostItems.push({ name: 'Menagerie Drop Rate Boost', val: menagerieB24, fmt: '+', note: 'Menagerie Boost 24 (+1% per LV)' });
+    allPostItems.push({ name: 'Celestial skull multiplier', val: celestial, fmt: 'x' });
     allPostItems.push(pm[3]);
     allPostItems.push({ name: 'Family Bonus 32', val: fam32, fmt: '+' });
     allPostItems.push(xnode('Companion 168 Multiplier', comp168Mult, [pm[4]], '1 + 0.3 × Companion 168'));

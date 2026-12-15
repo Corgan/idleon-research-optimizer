@@ -366,6 +366,7 @@ export function computeAllSkillxpMULTIDetail(ctx) {
     { name: 'Meritocracy 10', val: 1 + meritoc10 / 100, fmt: 'x', note: '+' + meritoc10 + '%' },
     { name: label('Legend', 20), val: 1 + legend20 / 100, fmt: 'x', note: '+' + legend20 + '%' },
     { name: comp32.name, val: 1 + comp32.val, fmt: 'x', children: comp32.children },
+    { name: 'Mining card set: Skill EXP', val: 1 + computeCardSetBonus(ctx.charIdx || 0, '13') / 100, fmt: 'x' },
   ];
   return { name: 'Skill EXP Multi (all)', val: productTerms(factors), fmt: 'x', children: factors };
 }

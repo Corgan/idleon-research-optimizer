@@ -21,6 +21,7 @@ import { foodBonusAmount, foodBoostMultiplier } from './combat-sim-inputs.js';
 import { combatAfkFood } from './combat-afk-food.js';
 import { afkMonsterDropOutcomes } from './combat-afk.js';
 import { getBuffBonus } from '../../defs/helpers.js';
+import { computeCardLv } from './cards.js';
 
 const CONFIG = {
   Mining: { slot: 0, level: 1, card: 34, rift: 0, stamp: 'DoubleMin',
@@ -53,7 +54,7 @@ export function gatheringHarvestChance(efficiency, defence) {
   return ratio >= .25 ? Math.min(1.512 * (ratio - .0763) / (ratio + 5), 1) : 0;
 }
 
-export function gatheringSpeed(skill, { toolSpeed, level, speedBonus = 0, slowNetAchievement = 0 }) {
+export function gatheringSpeed(skill, { toolSpeed, level, speedBonus = 0, slowNetAchievement = 0, oreMap = false }) {
   _config(skill);
   toolSpeed = _number(toolSpeed, 'Tool speed');
   level = _number(level, 'Skill level');
@@ -61,6 +62,8 @@ export function gatheringSpeed(skill, { toolSpeed, level, speedBonus = 0, slowNe
   slowNetAchievement = _number(slowNetAchievement, 'Slow-net achievement');
   if (level < 0 || toolSpeed < 0 || speedBonus <= -100) throw new Error('Invalid gathering speed inputs.');
   const reduction = .9 * Math.pow(level, .5) / (Math.pow(level, .5) + 250) + .6 * level / (level + 40);
+  if (skill === 'Mining' && oreMap)
+    return Math.max((5.7 - (.2 * Math.pow(toolSpeed, 1.3) + reduction)) / (1 + speedBonus / 100), 1.9949999999999999);
   const base = toolSpeed < 3 ? 5.7 + Math.pow(4 - toolSpeed, 2.2) - reduction
     : 5.7 - (.2 * Math.pow(toolSpeed, 1.3) + reduction);
   return skill === 'Catching'
@@ -105,7 +108,7 @@ export function gatheringOutcome(skill, inputs, seconds = 3600) {
   expBase = _number(expBase, 'Base EXP');
   attackFactor = _number(attackFactor, 'Attack factor');
   chopBuff = _number(chopBuff, 'Chopping buff');
-  if (speed <= 0 || afkRate < 0 || expMulti < 0 || expBase < 0 || prowess < 0
+  if (speed <= 0 || afkRate < 0 || expMulti < 0 || expBase < 0 || prowess < (skill === 'Mining' ? -.17 : 0)
     || multiOre < -100 || chopBuff < -100) throw new Error('Invalid gathering outcome inputs.');
   const chance = gatheringHarvestChance(efficiency, defence);
   const attempts = skill === 'Mining' && chance <= .05 ? 0
@@ -154,6 +157,7 @@ export function gatheringCavernDeposit(S, key, quantity) {
 
 export function gatheringInputs(S, ci, resource, ctx, { boostFoodEffect } = {}) {
   const { skill, key } = resource, config = _config(skill);
+  const oreMap = skill === 'Mining' && [3, 25, 33, 34, 35, 44, 45].includes(ctx.mapIdx);
   const level = _number(S.lv0AllData?.[ci]?.[config.level], 'Saved ' + skill + ' level');
   const tool = equipOrderData[ci]?.[1]?.[config.slot];
   if (tool == null) throw new Error('Saved gathering tool slot is missing.');
@@ -176,7 +180,8 @@ export function gatheringInputs(S, ci, resource, ctx, { boostFoodEffect } = {}) 
         + (read(etcBonus.resolve('61', ctx), 'Equipment skill speed')
           + Math.round(read(mainframeBonus(112, S), 'Lab jewel skill speed') / 20))));
   const power = read(computeSkillPowerDN(skill, ci, ctx), 'Skill power');
-  const multiOre = gatheringMultiOre(skill, {
+  const multiOre = oreMap ? Math.min(500, 5 * computeCardLv('Ore4', S)
+    + (7 * computeCardLv('Ore9', S) + 18 * computeCardLv('Ore14', S))) : gatheringMultiOre(skill, {
     power, level, stamp: read(computeStampBonusOfTypeX(config.stamp, S, ci), 'Multi-resource stamp'),
     extra: skill === 'Choppin' ? read(etcBonus.resolve('6', ctx), 'Extra multi-log')
       : skill === 'Mining' ? read(talent.resolve(102, ctx), 'Mining multi-ore talent') : 0,
@@ -184,7 +189,7 @@ export function gatheringInputs(S, ci, resource, ctx, { boostFoodEffect } = {}) 
     starSign: read(computeStarSignBonus(config.sign, ci, S), 'Multi-resource star signs'),
     capBonus: read(cosmoBonus(S, 2, 2), 'Multi-resource cap'),
   });
-  const box = read(computeBoxReward(ci, config.box), 'Skill prowess box');
+  const box = oreMap ? 0 : read(computeBoxReward(ci, config.box), 'Skill prowess box');
   const cavern = CAVERNS[key];
   if (cavern != null && S.holesData?.length) {
     const depth = _number(S.holesData[11]?.[1 + 2 * cavern], 'Saved cavern depth');
@@ -193,8 +198,10 @@ export function gatheringInputs(S, ci, resource, ctx, { boostFoodEffect } = {}) 
   return {
     efficiency: read(ctx.resolve('skill-efficiency'), 'Skill efficiency'),
     defence: cavern != null && S.holesData?.length ? motherlodeEffBase(S, cavern) : resource.defence,
-    prowess: box / 100 * .1 / (box / 100 + 10) + read(computeAllSkillProwess(ci, ctx), 'Shared skill prowess'),
-    multiOre, speed: gatheringSpeed(skill, { toolSpeed, level, speedBonus,
+    prowess: oreMap ? -.17
+      : box / 100 * .1 / (box / 100 + 10) + read(computeAllSkillProwess(ci, ctx), 'Shared skill prowess'),
+    multiOre,
+    speed: gatheringSpeed(skill, { toolSpeed, level, speedBonus, oreMap,
       slowNetAchievement: skill === 'Catching' ? Math.min(5, 5 * read(achieveStatus(113, S), 'Achievement 113')) : 0 }),
     afkRate: read(ctx.resolve('skill-afk'), 'Skill AFK rate'),
     expMulti: read(ctx.resolve('skill-exp'), 'Skill EXP multiplier'), expBase: resource.exp,

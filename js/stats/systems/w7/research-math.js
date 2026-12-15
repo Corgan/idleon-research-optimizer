@@ -290,7 +290,7 @@ export function simTotalExpWith(gl, so, md, il, occ, rLv, ctx, _detail) {
   // separate (1 + StickerBonus(1,100)/100) multiplier.
   const stickerMulti = ctx.stickerMultiplicative ? 1 + dynSticker / 100 : 1;
   const mastery = researchMasteryBonuses(rLv, ctx);
-  let additive = gbWith(gl, so, 50, ctx) + gbWith(gl, so, 90, ctx) + gbWith(gl, so, 110, ctx) + gbWith(gl, so, 31, ctx) + gbWith(gl, so, 51, ctx) + ctx.extPctExSticker + (ctx.stickerMultiplicative ? 0 : dynSticker) + mastery.additivePct;
+  let additive = gbWith(gl, so, 50, ctx) + gbWith(gl, so, 90, ctx) + gbWith(gl, so, 110, ctx) + gbWith(gl, so, 31, ctx) + gbWith(gl, so, 51, ctx) + ctx.extPctExSticker + (ctx.stickerMultiplicative ? 0 : dynSticker) + mastery.additivePct + (ctx.oreMunchResearch || 0);
   let occFoundCount = 0;
   for (let i = 0; i < occTBF; i++) if ((occ[i] || 0) >= 1) occFoundCount++;
   additive += gbWith(gl, so, 112, ctx) * occFoundCount;
@@ -303,7 +303,7 @@ export function simTotalExpWith(gl, so, md, il, occ, rLv, ctx, _detail) {
   const button0 = ctx.btnBaseNoGrid > 0
     ? ctx.btnBaseNoGrid * (1 + _gb125 / 100)
     : (ctx.button0 || 0);
-  const multi = (1 + additive / 100) * (1 + takinNotes / 100) * Math.max(1, Math.min(15, ctx.researchEquipmentMulti || 1)) * stickerMulti * mastery.expMulti * (1 + 0.25 * (ctx.clamWork9 || 0)) * (1 + 3 * (ctx.dream14 || 0) / 100) * (1 + button0 / 100) * (1 + (ctx.arcade63 || 0) / 100) * Math.max(1, ctx.killroy5 || 1) * _c52 * (1 + 0.5 * (ctx.companion54Level2 || 0)) * (1 + ((ctx.rog && ctx.rog[0]) || 0) / 100) * (1 + (ctx.cglunko11 || 0) / 100) * (1 + (ctx.fountain2_16 || 0) / 100) * (ctx.jellyResearchMulti || 1) * (1 + (ctx.menagerieB3 || 0) / 100) * Math.max(1, ctx.royalResearch || 1);
+  const multi = (1 + additive / 100) * (1 + takinNotes / 100) * Math.max(1, Math.min(15, ctx.researchEquipmentMulti || 1)) * stickerMulti * mastery.expMulti * (1 + 0.25 * (ctx.clamWork9 || 0)) * (1 + 3 * (ctx.dream14 || 0) / 100) * (1 + button0 / 100) * (1 + (ctx.arcade63 || 0) / 100) * (ctx.celestialResearch || 1) * Math.max(1, ctx.killroy5 || 1) * _c52 * (1 + 0.5 * (ctx.companion54Level2 || 0)) * (1 + ((ctx.rog && ctx.rog[0]) || 0) / 100) * (1 + (ctx.cglunko11 || 0) / 100) * (1 + (ctx.fountain2_16 || 0) / 100) * (ctx.jellyResearchMulti || 1) * (1 + (ctx.menagerieB3 || 0) / 100) * Math.max(1, ctx.royalResearch || 1);
   const total = obsTotal * multi;
   if (_detail) return { total, obsBase: obsTotal, multi };
   return total;

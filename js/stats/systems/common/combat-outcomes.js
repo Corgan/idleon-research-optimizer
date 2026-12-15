@@ -298,7 +298,7 @@ export function rawHourlyKillRate(ctx, inputs) {
   var speed = Math.max(Number(inputs.movementSpeed) || 0, 0.01);
   var effectiveDamage = (Number(inputs.maxDamage) || 0)
     * ((1 + (Number(inputs.mastery) || 0)) / 2)
-    * (1 + ((Number(inputs.critDamage) || 1) - 1) * (Number(inputs.critChance) || 0) / 100)
+    * (1 + (Math.min(5, Number(inputs.critDamage) || 1) - 1) * Math.min(1, (Number(inputs.critChance) || 0) / 100))
     * (hitChance / 100)
     * Math.max(Number(inputs.loadoutDamageFactor) || 1, 1);
   if (effectiveDamage <= 0) return { val: 0, diagnostics: { hitChance: hitChance, effectiveDamage: effectiveDamage } };

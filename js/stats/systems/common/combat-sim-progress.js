@@ -18,6 +18,8 @@ import { computeWinBonus } from '../w6/summoning.js';
 import { cosmoBonus, computeLampBonus } from '../w5/hole.js';
 import { vaultUpgBonus } from './vault.js';
 import { menagerieBoostQTY, menagerieUnlockOwned } from '../w7/menagerie.js';
+import { resourceFundBonus } from './account-progress.js';
+import { celestialSkullTarget } from '../../data/common/account-progress.js';
 
 const N = x => Number(x?.val ?? x) || 0;
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -25,7 +27,7 @@ const clone = x => JSON.parse(JSON.stringify(x));
 export function combatProgressInputs(S, ci, read) {
   const order = read('ForgeItemOrder'), qty = read('ForgeItemQty'), progress = read('ForgeIntProg');
   const lv = S.forgeLvData || [], godshard = computeCardLv('Godshard', S);
-  const cap = Math.min(2e9, cosmoBonus(S, 2, 1) * (20 + 10 + 10 * Math.round(N(lv[1])))
+  const cap = Math.min(2e9, cosmoBonus(S, 2, 1) * (20 + ((10 + 10 * Math.round(N(lv[1]))) + resourceFundBonus(S, 0, 5)))
     * (1 + (N(arcadeBonus(26, S)) + 30 * godshard) / 100)
     * (1 + N(computeStampBonusOfTypeX('ForgeCap', S)) / 100)
     * (1 + (N(getBribeBonus(35, S)) + N(vaultUpgBonus(26, S))) / 100)
@@ -45,13 +47,18 @@ export function combatProgressInputs(S, ci, read) {
     const v = ola[i];
     return v != null && String(v).trim() !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null;
   });
+  const celestial = [670, 671].map(i => {
+    const value = ola[i];
+    return value != null && String(value).trim() !== '' && Number.isInteger(Number(value)) && Number(value) >= 0
+      ? Number(value) : null;
+  });
   return {
     forge: {
       available: Array.isArray(order) && order.length >= 48 && Array.isArray(qty) && qty.length >= 48
         && Array.isArray(progress) && progress.length >= 16,
       order: order || [], qty: qty || [], progress: progress || [], storage, storageAvailable: !!chest?.available,
       slots: N(lv[0]), cap, refill: N(D.labData?.[16]?.[0]) === 1, gemSlots: N(S.gemItemsData?.[104]),
-      speed: Math.round((5 * N(lv[2]) + 30 * godshard + 100) * (1 + menagerieBoostQTY(S, 11) / 100)) / 100,
+      speed: Math.round((100 + (5 * N(lv[2]) + (30 * godshard + resourceFundBonus(S, 0, 4)))) * (1 + menagerieBoostQTY(S, 11) / 100)) / 100,
       bars: 1 + Math.round(N(lv[4])) / 100, oilUse: 1 - N(getBribeBonus(9, S)) / 100,
     },
     pets: { available: Array.isArray(S.petsData) && Array.isArray(S.breedingData),
@@ -59,17 +66,21 @@ export function combatProgressInputs(S, ci, read) {
     scurge: { unlocked: menagerieUnlockOwned(S, 4) === 1, menagerie: S.menagerieData || [] },
     coral: { unlocked: menagerieUnlockOwned(S, 2) === 1, kills: N(ola[623]) },
     omega: { unlocked: menagerieUnlockOwned(S, 6) === 1, available: omega.every(v => v != null), balls: omega[0], drops: omega[1] },
+    celestial: { unlocked: N(S.riftData?.[0]) >= 65, available: celestial.every(v => v != null),
+      count: celestial[0], skulls: celestial[1], target: celestialSkullTarget(celestial[0]) },
   };
 }
 
 export function initCombatProgress(sim) {
   const source = sim.inputs.values.combatProgress;
   const st = sim.state.progress = {
-    config: source ? clone(source) : null, gains: { forgeSeconds: 0, petSeconds: 0, alchemySeconds: 0, scurgeExp: 0, coralKills: 0, omegaBalls: 0 },
+    config: source ? clone(source) : null, gains: { forgeSeconds: 0, petSeconds: 0, alchemySeconds: 0, scurgeExp: 0, coralKills: 0, omegaBalls: 0, celestialSkulls: 0 },
     bars: {}, oreUsed: {}, oilUsed: {}, storageUsed: {}, pets: [], petPendingSeconds: 0, notices: [],
   };
   if (st.config?.omega?.unlocked && st.config.omega.available === false)
     _notice(sim, 'omegaState', 'Omega drops are unavailable: saved ball balance or lifetime drop count is missing or invalid. Fresh-account odds are not assumed.');
+  if (st.config?.celestial?.unlocked && !st.config.celestial.available)
+    _notice(sim, 'celestialState', 'Celestial skull drops are unavailable: saved completed count or collected skull count is missing or invalid.');
   sim.progress = {
     grant: (kind, seconds) => {
       if (!['forge', 'pets', 'alchemy'].includes(kind)) throw new Error('Unknown combat progress grant: ' + kind);
@@ -114,6 +125,19 @@ export function initCombatProgress(sim) {
       o.balls = Math.round(o.balls + 1); o.drops = Math.round(o.drops + 1); st.gains.omegaBalls++;
       sim.state.ola[625] = o.balls; sim.state.ola[626] = o.drops;
       sim.rewards.dropSomething(sim, 'ArcBallOmega', 1, 0, 0, 0, mon.node, 0, mon.x + mon.offX - 18, 'omega');
+    },
+    celestialKill: mon => {
+      const c = st.config?.celestial;
+      const scene = String(sim.scene.name);
+      if (!c?.unlocked || !c.available || sim.scene.map === 216 || scene.includes('Tutorial')
+          || scene.includes('wLavaAhole') || mon.type !== c.target
+          || c.skulls >= Math.round(1 + c.count + 2 * Math.floor(c.count / 10))) return;
+      const denominator = (1e4 + Math.min(3e4, 5e3 * c.count)) * Math.pow(1.15, c.count);
+      if (sim.rng.randomFloat() >= N(sim.inputs.values.dropRate) * (1 / denominator)) return;
+      c.skulls = Math.round(c.skulls + 1);
+      st.gains.celestialSkulls++;
+      sim.state.ola[671] = c.skulls;
+      sim.rewards.dropSomething(sim, 'Quest121', 1, 0, 0, 0, mon.node, 0, mon.x + mon.offX - 18, 'celestial');
     },
   };
   if (st.config?.forge.available) sim.every(250, () => _forgeTick(sim));
@@ -234,7 +258,7 @@ function _forgeTick(sim) {
 export function combatProgressSummary(sim) {
   const st = sim.state.progress;
   if (!st) return null;
-  const f = st.config?.forge, s = st.config?.scurge, o = st.config?.omega;
+  const f = st.config?.forge, s = st.config?.scurge, o = st.config?.omega, c = st.config?.celestial;
   return clone({ ...st.gains, bars: st.bars, oreUsed: st.oreUsed, oilUsed: st.oilUsed, storageUsed: st.storageUsed,
     pets: st.pets, notices: st.notices,
     state: { petPendingSeconds: st.petPendingSeconds, forgeAvailable: !!f?.available,
@@ -243,5 +267,6 @@ export function combatProgressSummary(sim) {
         requirement: (50 + 15 * N(s.menagerie[0]?.[8])) * Math.pow(1.08, N(s.menagerie[0]?.[8])),
         menuRequired: true } : null,
       coral: st.config?.coral?.unlocked ? { kills: st.config.coral.kills } : null,
-      omega: o?.unlocked ? { balls: o.balls, drops: o.drops } : null } });
+      omega: o?.unlocked ? { balls: o.balls, drops: o.drops } : null,
+      celestial: c?.unlocked ? { count: c.count, skulls: c.skulls, target: c.target, available: c.available } : null } });
 }

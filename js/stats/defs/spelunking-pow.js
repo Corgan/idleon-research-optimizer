@@ -17,6 +17,7 @@ import { spelunkPowTaskLevel } from '../data/w7/tasks.js';
 import { jellyRewardBonus } from '../data/w7/jelly-operator.js';
 import { clamWorkBonus } from '../systems/w7/clamworks.js';
 import { menagerieBoostQTY, petArenaCrucBonus } from '../systems/w7/menagerie.js';
+import { oreMunchBonus } from '../systems/common/account-progress.js';
 
 export default createDescriptor({
   id: 'spelunking-pow',
@@ -81,6 +82,7 @@ export default createDescriptor({
 
     var powMulti = (1 + winBonus27 / 100) * (1 + rog20 / 100)
       * (1 + clamWork11) * crucibleMulti * (1 + menagerie22 / 100)
+      * (1 + oreMunchBonus(s, 1, 2) / 100)
       * (1 + jelly38 / 100) * (1 + jelly21 / 100)
       * (1 + bb6 / 100) * gemMulti
       * chapterComps * (1 + shop1 / 100) * (1 + dancingCoral1 / 100)

@@ -20,6 +20,7 @@ import { optionsListData } from '../../../save/data.js';
 import { createStatContext } from '../../stat-context.js';
 import { finalBubbleValByKey, computeVialByKey } from '../w2/alchemy.js';
 import { computeLampBonus, computeGambitBonus, computeMonumentROGbonus } from '../w5/hole.js';
+import { oreMunchBonus } from '../common/account-progress.js';
 import { menagerieBoostQTY } from '../w7/menagerie.js';
 import { pristineBon } from '../w5/pristine.js';
 import { bonTOT } from '../w5/fountain.js';
@@ -68,6 +69,7 @@ export function summoningEssencePerHour(S, color, charIdx = 0) {
     throw new Error('Saved Fountain upgrades for Summoning essence are missing.');
   const common = (1 + computeWinBonus(5, { charIdx, accountOptions: optionsListData }, S) / 100)
     * (1 + computeLampBonus(2, 2, S) / 100)
+    * (1 + oreMunchBonus(S, 3, 3) / 100)
     * (1 + computeGambitBonus(5, S) / 100)
     * (1 + menagerieBoostQTY(S, 14) / 100)
     * Math.pow(1.4, Number(S.gemItemsData?.[137]) || 0)

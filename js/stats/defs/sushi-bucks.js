@@ -4,6 +4,7 @@
 // gathers external sources from ctx.saveData.
 
 import { gbWith } from '../../sim-math.js';
+import { oreMunchBonus } from '../systems/common/account-progress.js';
 import { arcadeBonus } from '../systems/w2/arcade.js';
 import { superBitType } from '../../game-helpers.js';
 import { MINEHEAD_BONUS_QTY } from '../data/w7/minehead.js';
@@ -31,6 +32,7 @@ function _gatherExternal(S) {
     hasBundleV: !!(S.bundlesData && S.bundlesData.bon_v),
     gamingSuperBit67: superBitType(67, S.gamingData && S.gamingData[12]),
     buttonBonus2: computeButtonBonus(2, S),
+    oreMunchCurrency: oreMunchBonus(S, 3, 2),
     doublers: sushiDoublers(S),
     eventShopStr: S.cachedEventShopStr,
   };

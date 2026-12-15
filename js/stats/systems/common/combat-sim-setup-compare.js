@@ -173,7 +173,8 @@ export function addSetupCompareRun(row, seed, m) {
 /** Nonstationary rewards and timed encounters compare finite-run totals. */
 export function setupCompareUnit(key) {
   if (key.startsWith('metric:killroy.') || key === 'item:Quest69') return 'run';
-  return key === 'inventorySeconds' ? 's' : key === 'item:ArcBallOmega' || key === 'metric:combatProgress.omegaBalls' ? 'run' : 'hr';
+  return key === 'inventorySeconds' ? 's'
+    : ['item:ArcBallOmega', 'metric:combatProgress.omegaBalls', 'item:Quest121', 'metric:combatProgress.celestialSkulls'].includes(key) ? 'run' : 'hr';
 }
 
 function _runValue(run, key) {

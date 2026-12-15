@@ -15,6 +15,7 @@ import { gbWith } from '../../../sim-math.js';
 import { computeDancingCoralBonus } from './spelunking.js';
 import { mineheadCurrencyTaskLevel } from '../../data/w7/tasks.js';
 import { jellyRewardBonus } from '../../data/w7/jelly-operator.js';
+import { oreMunchBonus } from '../common/account-progress.js';
 import { outpostROGBonus } from './royal-guardian.js';
 import { SHAPE_BONUS_PCT } from '../../data/w7/research.js';
 import { legendPTSbonus } from './spelunking.js';
@@ -104,6 +105,7 @@ export function computeMineheadCurrSources(saveData, charIdx) {
     atom13: atom13, eventShop44: eventShop44, dancingCoral5: dancingCoral5,
     royalCurrencyMulti: Math.max(1, outpostROGBonus(saveData, 3)),
     jellyCurrency8: jellyRewardBonus(saveData, 8),
+    oreMunchCurrency: oreMunchBonus(saveData, 2, 4),
     bundleJ: saveData.bundlesData && saveData.bundlesData.ban_j ? 1 : 0,
     taskCurrencyLevel: taskCurrencyLevel,
     taskCurrencyMulti: 1 + 10 * taskCurrencyLevel / 100,
@@ -384,7 +386,8 @@ export function currencyPerHour(opts) {
   var taskCurrencyMulti = 1 + 10 * taskCurrencyLevel / 100;
   var jellyMulti = 1 + jellyCurrency8 / 100;
   var bundleMulti = 1 + bundleJ;
-  return base * eventShopMulti * multi148 * royalCurrencyMulti * rogMulti * jellyMulti
+  return base * eventShopMulti * multi148 * royalCurrencyMulti * rogMulti
+    * (1 + (opts.oreMunchCurrency || 0) / 100) * jellyMulti
     * bundleMulti * taskCurrencyMulti * compMulti * bqMulti * farmPCT
     * buttonMulti * arcadeMulti * atomMulti * legendMulti * passiveMulti;
 }

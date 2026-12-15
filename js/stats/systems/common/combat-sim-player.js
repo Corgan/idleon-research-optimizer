@@ -256,9 +256,9 @@ export function createDmgPixel(sim, mon, list = [], hits = 1, source = 'player')
   for (let r = 0; r < hits; r++) {
     let crit = 1;
     if (rng.randomInt(0, 1000) / 10 < CC) {
-      crit = CD;
+      crit = Math.min(5, CD);
       if (rng.randomInt(0, 1000) / 10 < CC - 100 && N(v.skillLevels?.[640]) > 0.5) {
-        crit = CD + Math.min(Math.max(TN(sim, 2, 640) / 100, 2), 6);
+        crit = Math.min(6, CD + Math.min(Math.max(TN(sim, 2, 640) / 100, 2), 6));
       }
     }
     let dmg = rollDamage(rng, max, mastery, crit !== 1) * crit;
@@ -2508,7 +2508,7 @@ function _bowArrow(sim, e) {
   const p = sim.player, v = _v(sim), rng = sim.rng;
   const t = p.target;
   if (!t || p.pmm[0] !== 2) return;
-  const crit = rng.randomInt(0, 1000) / 10 < N(v.critChance) ? N(v.critDamage) : 1;
+  const crit = rng.randomInt(0, 1000) / 10 < N(v.critChance) ? Math.min(5, N(v.critDamage)) : 1;
   let dmg = rollDamage(rng, N(v.damageMax), N(v.damageMastery), crit !== 1) * crit;
   const hc = _hitChance(sim, t);
   const missed = hc < rng.randomInt(1, 100);

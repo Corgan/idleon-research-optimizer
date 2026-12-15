@@ -66,6 +66,7 @@ import { guild } from '../systems/common/guild.js';
 import { obolMiscMulti } from '../systems/w7/menagerie.js';
 import { statueBonus } from '../systems/w7/royal-guardian.js';
 import { coralKidUpgradeEffect } from '../systems/w5/coral-god-rank.js';
+import { resourceFundBonus } from '../systems/common/account-progress.js';
 import { safe as resolveSafe, rval as resolveValue, getBuffBonus, createDescriptor, gridBonusFinal } from './helpers.js';
 import { formulaInput, formulaConstant as c, formulaOperation as op } from '../formula-tree.js';
 import { getLOGDetail } from '../../formula-details.js';
@@ -509,7 +510,8 @@ export default createDescriptor({
     // bdmgSPD * (Log2(max(speed - 0.1, 0)) / 0.25)
     try { playerSpeed = ctx.resolve('movement-speed').val; } catch(e) {}
     var bubbleSPD = bdmgSPD * (Math.log2(Math.max(playerSpeed - 0.1, 0)) / 0.25);
-    baseDmgRaw += stampBaseDmg + owlBonus1 + sigil4 + halloweenCard + bubbleHP + bubbleMP + bubbleSPD;
+    var fundBaseDamage = safe(resourceFundBonus, s, 4, 0);
+    baseDmgRaw += stampBaseDmg + owlBonus1 + sigil4 + (halloweenCard + fundBaseDamage) + bubbleHP + bubbleMP + bubbleSPD;
 
     var _preSoftcapDDL0 = baseDmgRaw;
 
@@ -663,7 +665,8 @@ export default createDescriptor({
     talentChainSum += Math.min(totalQuests, talent658);
     // DivinityMinor(ci, 7)
     var divMinor7 = safe(computeDivinityMinor, ci, 7, s);
-    talentChainSum += divMinor7;
+    var fundDamage = safe(resourceFundBonus, s, 4, 1);
+    talentChainSum += divMinor7 + fundDamage;
     // T463 * floor(minigameHiScore[0] / 25) — game uses GetTalentNumber(2, 463) = second bonus
     var talent463 = rval(talent, 463, ctx, { tab: 2 });
     var minigameHS = 0;
@@ -968,8 +971,9 @@ export default createDescriptor({
     var ach371 = safe(achieveStatus, 371, s);
     var ach384 = safe(achieveStatus, 384, s);
 
+    var critOverflow = Math.max(1, ctx.resolve('crit-damage').val / 5);
     ddl2 *= (1 + etc72 / 100) * (1 + etc75 / 100) * (1 + etc104 / 100)
-      * (1 + votingDmg / 100) * (1 + fountainDmg / 100) * (1 + rogBonus49 / 100)
+      * (1 + votingDmg / 100) * (1 + fountainDmg / 100) * critOverflow * (1 + rogBonus49 / 100)
       * (1 + 0.1 * superBit64)
       * (1 + ola232Bonus / 100)
       * (1 + card96 / 100)
@@ -1207,7 +1211,8 @@ export default createDescriptor({
         F('Base Damage cards', computeCardBonusByType, 4, ci, s)));
       base = sum(base, sum(F('Base Damage stamps', computeStampBonusOfTypeX, 'BaseDmg', s),
         raw('Owl Base Damage', owlBonus1), raw('Base Damage sigil', sigil4),
-        F('Halloween card level', computeCardLv, 'fallEvent2', s), hpBubble, mpBubble, speedBubble));
+        sum(F('Halloween card level', computeCardLv, 'fallEvent2', s),
+          F('Resource Fund Base Damage', resourceFundBonus, s, 4, 0)), hpBubble, mpBubble, speedBubble));
       base = checked('Base Damage before softcaps', _preSoftcapDDL0, base);
       base = checked('Base Damage (with softcap)', baseDmgRaw,
         softcaps('Base Damage', base, [[4000, 0.91, true], [15000, 0.84, true]]));
@@ -1240,7 +1245,8 @@ export default createDescriptor({
       chain = sum(chain, product(getLOGDetail(account(161)), T(649)));
       chain = sum(chain, product(getLOGDetail(account(71)), T(638)));
       chain = sum(chain, op('Quest cap', 'min', raw('Completed quests', totalQuests), T(658)));
-      chain = sum(chain, F('Divinity minor damage', computeDivinityMinor, ci, 7, s));
+      chain = sum(chain, sum(F('Divinity minor damage', computeDivinityMinor, ci, 7, s),
+        F('Resource Fund Damage', resourceFundBonus, s, 4, 1)));
       chain = sum(chain, product(T(463, { tab: 2 }), op('Minigame groups', 'floor',
         op('Minigame score / 25', 'divide',
           saved('First minigame high score', minigameHS, 'FamilyValuesMap.MinigameHiscores[0]'), c(25)))));
@@ -1340,8 +1346,11 @@ export default createDescriptor({
       for (const [name, tree] of [
         ['Etc 72', E(72)], ['Etc 75', E(75)], ['Etc 104', E(104)],
         ['Server vote', F('Server vote damage', votingBonusz, 1, 1, s)],
-        ['Fountain', raw('Fountain damage', fountainDmg)], ['Sushi reward', F('Sushi reward 49', rogBonusQTY, 49, s.cachedUniqueSushi || 0)],
+        ['Fountain', raw('Fountain damage', fountainDmg)],
       ]) multiplyPct(name, tree);
+      multiplyFactor(term('Excess Critical Damage', op('Critical Damage overflow floor', 'max', c(1),
+        op('Critical Damage / 5', 'divide', ctx.resolve('crit-damage'), c(5)))));
+      multiplyPct('Sushi reward', F('Sushi reward 49', rogBonusQTY, 49, s.cachedUniqueSushi || 0));
       multiplyFactor(term('Superbit 64 multiplier', op('Superbit multiplier', 'add', c(1),
         product(c(0.1), F('Superbit 64', superBitType, 64, s.gamingData && s.gamingData[12])))));
       multiplyPct('Account progression multiplier', product(c(10), op('Account bonus steps', 'floor',

@@ -23,6 +23,7 @@ import { companionBonusForSave, companionLevel2 } from '../stats/data/common/com
 import { researchGridPointsTaskLevel } from '../stats/data/w7/tasks.js';
 import { jellyRewardBonus } from '../stats/data/w7/jelly-operator.js';
 import { hasBundle } from '../stats/systems/w7/menagerie.js';
+import { oreMunchBonus, celestialSkullBonus } from '../stats/systems/common/account-progress.js';
 
 function _researchMastery() {
   return {
@@ -103,6 +104,8 @@ export function buildSaveContext() {
     jellyGridPoint57: jellyRewardBonus(saveData, 57),
     jellyObservationMaxRoll: jellyRewardBonus(saveData, 12),
     researchMastery: _researchMastery(),
+    oreMunchResearch: oreMunchBonus(saveData, 1, 3),
+    celestialResearch: celestialSkullBonus(optionsListData[670], 2),
 
     // Sushi RoG bonuses (full precomputed array)
     rog: buildRogArray(saveData.cachedUniqueSushi),
@@ -194,6 +197,8 @@ export function makeSimCtx(gl, sc) {
       jellyInsightPct: sc.jellyInsightPct || 0,
       jellyKaleiPct: sc.jellyKaleiPct || 0,
       researchMastery: sc.researchMastery,
+      oreMunchResearch: sc.oreMunchResearch || 0,
+      celestialResearch: sc.celestialResearch || 1,
     };
   }
 
@@ -247,6 +252,8 @@ export function makeSimCtx(gl, sc) {
     jellyInsightPct: jellyRewardBonus(saveData, 7),
     jellyKaleiPct: jellyRewardBonus(saveData, 25),
     researchMastery: _researchMastery(),
+    oreMunchResearch: oreMunchBonus(saveData, 1, 3),
+    celestialResearch: celestialSkullBonus(optionsListData[670], 2),
   };
 }
 
