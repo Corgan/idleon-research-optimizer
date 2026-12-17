@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Idleon Ore Muncher Calculator</title>
+<style>
+:root{--bg:#1a1a2e;--bg2:#16213e;--bg3:#0f3460;--accent:#e94560;--text:#eee;--text2:#c0c0d4;--gold:#ffd700;--cyan:#4dd0e1;--purple:#bb86fc;--green:#4caf50;--red:#f88}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px 'Segoe UI',system-ui,sans-serif}
+h1{text-align:center;background:var(--bg2);border-bottom:2px solid var(--accent);margin:0;padding:14px;font-size:1.5rem}h1 span{color:var(--accent)}
+.main{max-width:1600px;margin:auto;padding:16px;min-width:0}.section{background:var(--bg2);border:1px solid #33415b;border-radius:8px;padding:14px;margin-bottom:14px;min-width:0}
+h2{font-size:1.1rem;color:var(--cyan);margin:0 0 12px}h3{font-size:1rem;margin:0 0 8px}p{line-height:1.5}.muted{color:var(--text2);font-size:.87rem}.error{color:var(--red)}.warning{color:var(--gold)}
+#main-content [hidden]{display:none!important}
+#main-content button,#main-content input,#main-content select{font:inherit;min-height:38px;border:1px solid #52617d;border-radius:5px;color:var(--text);background:var(--bg);padding:7px 10px;max-width:100%}
+#main-content button{cursor:pointer}#main-content button.primary{background:var(--accent);border-color:var(--accent);font-weight:600}
+#main-content button:disabled{opacity:.5;cursor:default}#main-content :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.toolbar label{display:grid;gap:5px;max-width:100%}.toolbar input{width:125px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.tabs button[aria-selected=true]{border-color:var(--accent)!important;box-shadow:inset 0 -3px var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}.card{padding:10px;background:var(--bg3);border:1px solid #435574;border-radius:7px;min-width:0}
+.card .value{color:var(--gold);font-size:1.25rem;font-weight:650}.card p{margin:5px 0 0}.card select{width:100%;margin-top:8px}
+.table-wrap{overflow:auto;max-width:100%;border:1px solid #33415b;border-radius:5px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{padding:9px 10px;border-bottom:1px solid #33415b;text-align:left;vertical-align:top}
+th{color:var(--text2);background:var(--bg2)}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.matrix{min-width:1450px}.matrix tbody th,.matrix thead tr:first-child th:first-child{position:sticky;left:0;z-index:2;background:var(--bg2);min-width:150px}.matrix th{position:sticky;top:0;z-index:1}
+.matrix button{padding:5px!important;width:100%;min-width:75px;border-color:transparent!important;background:transparent!important}
+.matrix .best button{color:var(--gold)!important}.matrix .assigned button,.ore-grid button[aria-pressed=true]{border-color:var(--cyan)!important;background:#164566!important}
+.mobile-rates{display:none}.ore-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.ore-grid button{display:grid;text-align:left;gap:3px;white-space:normal}
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}.status progress{width:200px;max-width:100%;accent-color:var(--accent)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--cyan);padding:6px 0}details p{margin:6px 0}.plan-steps{padding-left:24px}.plan-steps li{padding:9px 6px;border-bottom:1px solid #33415b}
+.exact{border-bottom:1px dotted #75869e;cursor:help;overflow-wrap:anywhere}
+.section-heading{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}.section-heading h2{margin:0}
+.team-setup{margin:0 0 14px}.team-setup summary{font-weight:600}.team-setup .cards{margin-top:10px}
+.workspace-block+.workspace-block{margin-top:24px;padding-top:20px;border-top:1px solid #435574}
+.muncher-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.muncher-card{background:var(--bg);border:1px solid #435574;border-radius:8px;padding:14px;min-width:0}
+.muncher-card header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.muncher-card h3{margin:0;color:var(--cyan)}
+.rank-badge{color:var(--gold);font-weight:650}.rank-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.rank-stats dt{color:var(--text2);font-size:.85rem}.rank-stats dd{margin:4px 0 0}
+.muncher-card details{border-top:1px solid #33415b;padding-top:6px}.muncher-card .table-wrap{border:0}.muncher-card table{font-size:.85rem}.muncher-card th,.muncher-card td{padding:8px 6px}
+.matrix .muncher-heading{text-align:center;color:var(--cyan);position:static}.matrix thead tr:first-child th:first-child{vertical-align:middle}
+.ore-pair{border:1px solid #435574;border-radius:5px;margin:8px 0;padding:6px;min-width:0}.ore-pair legend{font-size:.85rem;color:var(--text2);padding:0 5px}
+.planner-settings{margin:12px 0}.planner-settings .toolbar{padding:8px 0}.plan-summary{margin:18px 0}
+.plan-steps li{padding:12px 8px}.plan-step{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}.plan-step strong{color:var(--cyan)}.plan-step-meta{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:6px;color:var(--text2)}
+#main-content .projection-link{border:0;border-bottom:1px dotted var(--cyan);border-radius:0;background:transparent;color:var(--cyan);padding:3px 0;text-align:left;white-space:normal}
+.projection-link .exact{border:0;cursor:inherit}.progression{min-width:0;padding:8px 0;position:relative}.progression figure{margin:4px 0 10px}
+.progression svg{display:block;width:100%;height:auto}.progression svg text{fill:var(--text2);font-size:11px}.progression svg .projection-time-axis{fill:var(--purple)}
+.progression svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.progression rect{cursor:crosshair}
+.projection-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem}
+@media(max-width:1050px){.muncher-grid{grid-template-columns:1fr}}
+#ore-tooltip{position:fixed;z-index:10000;max-width:min(420px,calc(100vw - 20px));padding:10px 12px;border:1px solid var(--cyan);border-radius:6px;background:#101b30;color:#eee;white-space:pre-line;pointer-events:none;box-shadow:0 4px 18px #0009;font-size:14px}
+@media(max-width:700px){.main{padding:10px}.section{padding:10px}.desktop-rates{display:none}.mobile-rates{display:grid;gap:12px}
+.upgrade-table,.upgrade-table>tbody{display:block;width:100%}
+.upgrade-table thead,.team-table thead{display:none}.upgrade-table tr,.team-table tr{display:block;border-bottom:1px solid #52617d;padding:7px}
+.upgrade-table td,.team-table td{display:grid;grid-template-columns:minmax(100px,.8fr) minmax(0,1.2fr);gap:10px;text-align:left!important;border:0;padding:5px}
+.upgrade-table td::before,.team-table td::before{content:attr(data-label);color:var(--text2)}
+.upgrade-table .projection-row>td{display:block;padding:0}.upgrade-table .projection-row>td::before{display:none}
+.progression table{min-width:430px}.progression table thead{display:table-header-group}.progression table tr{display:table-row;padding:0}.progression table td{display:table-cell;padding:8px 6px}.progression table td::before{display:none}
+.toolbar{align-items:stretch}.toolbar label{flex:1 1 140px}.toolbar input{width:100%}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}}
+</style>
+<script type="module" src="./js/ui/site-nav.js"></script>
+</head>
+<body>
+<h1><span>Idleon</span> Ore Muncher</h1>
+<div id="save-area"></div>
+<main class="main" id="main-content">
+  <section class="section">
+    <div class="toolbar">
+      <button class="primary" id="recalculate" disabled>Recalculate saved rates</button>
+      <button id="cancel" disabled>Cancel</button>
+    </div>
+    <div class="status" role="status"><progress id="progress" max="1" value="0" hidden></progress><span id="status">Load a save to calculate.</span></div>
+    <p class="warning" id="stale" hidden>Save refreshed. These rates and recommendations use the previous captured save. Recalculate to use the new save.</p>
+    <p class="error" id="error" role="alert" hidden></p>
+    <p class="warning" id="partial" hidden>Partial: companion ownership or the current server vote is missing. Dependent bonuses may be understated.</p>
+  </section>
+  <details class="section team-setup" id="team-setup"><summary>Mining team assignments <span class="muted" id="assignment-count"></span></summary>
+    <div class="cards" id="assignments"></div>
+  </details>
+  <div class="tabs" role="tablist" aria-label="Ore Muncher views">
+    <button role="tab" id="tab-rates" aria-selected="true" aria-controls="panel-rates" data-tab="rates">Ore rates &amp; team</button>
+    <button role="tab" id="tab-upgrades" aria-selected="false" aria-controls="panel-upgrades" data-tab="upgrades">Munchers &amp; upgrades</button>
+    <button role="tab" id="tab-planner" aria-selected="false" aria-controls="panel-planner" data-tab="planner">Purchase planner</button>
+    <button role="tab" id="tab-leveling" aria-selected="false" aria-controls="panel-leveling" data-tab="leveling">Mining EXP &amp; levels</button>
+  </div>
+  <section class="section" id="panel-rates" role="tabpanel" aria-labelledby="tab-rates">
+    <div class="workspace-block"><h2>Compare characters by ore</h2><div id="matrix"></div></div>
+    <div class="workspace-block"><h2>Assigned team production &amp; stock</h2><div class="table-wrap" id="team"></div></div>
+  </section>
+  <section class="section" id="panel-upgrades" role="tabpanel" aria-labelledby="tab-upgrades" hidden>
+    <div class="section-heading"><div><h2>Munchers &amp; their upgrades</h2><p class="muted" id="rank-summary"></p></div>
+    </div>
+    <div id="upgrades"><div class="muncher-grid" id="ranks"></div></div>
+  </section>
+  <section class="section" id="panel-planner" role="tabpanel" aria-labelledby="tab-planner" hidden>
+    <h2>Purchase planner</h2>
+    <div class="toolbar">
+      <label>Goal<select id="goal">
+        <option value="muncher-exp">Muncher EXP/hour</option>
+        <option value="mining-exp">Mining EXP multiplier</option>
+        <option value="mining-efficiency">Mining efficiency multiplier</option>
+        <option value="feed-cost">Feed cost reduction</option>
+      </select></label>
+      <label>Assigned miners<select id="farming">
+        <option value="current">Keep current ores</option>
+        <option value="single">One ore at a time</option>
+        <option value="parallel">Multiple ores in parallel</option>
+      </select></label>
+      <label>Farming horizon (hours)<input id="horizon" type="number" min="0" max="8760" step="any" value="168"></label>
+      <button id="plan" class="primary" disabled>Find purchase order</button>
+    </div>
+    <details class="planner-settings"><summary>Search settings &amp; assumptions</summary>
+    <div class="toolbar"><label>Maximum purchases<input id="depth" type="number" min="1" max="64" step="1" value="24"></label></div>
+    <p class="muted">Storage funding. Farming raises Muncher ranks and reduces later costs. Estimates assume regular claims before Prayer caps, rank settlement before purchases, and retained ore deposited into storage; claim rounding, pending AFK time, travel and native stack debits are excluded.</p></details>
+    <div id="plan-result"></div>
+  </section>
+  <section class="section" id="panel-leveling" role="tabpanel" aria-labelledby="tab-leveling" hidden>
+    <h2>Mining EXP &amp; levels</h2>
+    <div class="toolbar">
+      <label>Character<select id="level-character"></select></label>
+      <label>Hours ahead<input id="level-hours" type="number" min="0" max="8760" step="any" value="168"></label>
+      <label>Target level (optional)<input id="level-target" type="number" min="1" step="1" placeholder="No target"></label>
+      <button id="level-run" class="primary" disabled>Find leveling route</button>
+    </div>
+    <div id="level-result"></div>
+  </section>
+</main>
+<div id="ore-tooltip" role="tooltip" hidden></div>
+<script type="module" src="./js/ui/ore-muncher.js?v=ore-leveling-1"></script>
+</body>
+</html>

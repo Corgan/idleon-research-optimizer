@@ -4,6 +4,7 @@ export const SITE_PAGES = [
   { href: 'pet-raid-calc.html', label: 'Pet Raid Odds', group: 'General', icon: '\u{1F43E}' },
   { href: 'shadow.html', label: 'Am I shadow banned?', group: 'General', icon: '?' },
   { href: 'endgame.html', label: 'Are you endgame?', group: 'General', icon: '?' },
+  { href: 'ore-muncher-calc.html', label: 'Ore Muncher Calculator', group: 'World 1', icon: '\u26CF\uFE0F' },
   { href: 'fishing-calc.html', label: 'Fishing Calculator', group: 'World 2', icon: '\u{1F3A3}' },
   { href: 'prisma-calc.html', label: 'Prisma Calculator', group: 'World 2', icon: '\u{1F52E}' },
   { href: 'killroy-calc.html', label: 'Killroy Calculator', group: 'World 2', icon: '\u{1F480}' },
@@ -62,6 +63,7 @@ export function mountSiteNav() {
       nav a[aria-current="page"]{background:#0f3460;color:#4dd0e1;box-shadow:inset 3px 0 #4dd0e1}
       h3{display:inline-block;margin:18px 10px 5px;padding:4px 8px;border-radius:4px;font-size:12px;letter-spacing:.04em}
       h3[data-world="General"]{background:#78909c44;color:#b0bec5}
+      h3[data-world="World 1"]{background:#79554844;color:#d7b69a}
       h3[data-world="World 2"]{background:#0288d144;color:#81d4fa}
       h3[data-world="World 3"]{background:#2e7d3244;color:#66bb6a}
       h3[data-world="World 4"]{background:#8e24aa44;color:#ce93d8}
