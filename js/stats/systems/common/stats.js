@@ -481,14 +481,15 @@ export function computeGalleryBaseStat(charIdx, ctx, statName) {
     if (!nItem) continue;
     var nStat = Number(nItem[statName]) || 0;
     if (nStat === 0) continue;
-    var ntier = NAMETAG_TIER_SCALE[Math.min(NAMETAG_TIER_SCALE.length - 1, nlv - 1)];
+    var ntier = nlv >= 5 && eventShopOwned(72, saveData.cachedEventShopStr) ? 3 : NAMETAG_TIER_SCALE[Math.min(NAMETAG_TIER_SCALE.length - 1, nlv - 1)];
     var nval = ntier * gbm * nStat;
     nametagTotal += nval;
     nametagCh.push(ctx.formulaDetails
       ? _statFormula(label('Item', nItemKey), nval, op('Nametag stat', 'multiply',
         op('Gallery tier multiplier', 'multiply',
-          formulaInput('Nametag tier multiplier', ntier, 'NAMETAG_TIER_SCALE[' + Math.min(NAMETAG_TIER_SCALE.length - 1, nlv - 1) + ']',
-            [formulaInput('Nametag level', nlv, 'Spelunk[17][' + ni + ']')]),
+          formulaInput('Nametag tier multiplier', ntier, 'Gallery nametag tier with Event Shop 72',
+            [formulaInput('Nametag level', nlv, 'Spelunk[17][' + ni + ']'),
+              formulaInput('Event Shop 72', eventShopOwned(72, saveData.cachedEventShopStr), 'OptionsListAccount[311]')]),
           formulaInput('Gallery multiplier', gbm, null, gbmObj.children)),
         formulaInput('Base ' + statName, nStat, 'ITEMS.' + nItemKey + '.' + statName)))
       : node('Nametag' + (ni + 1) + ' Lv' + nlv, nval, null,

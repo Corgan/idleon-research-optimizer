@@ -69,10 +69,10 @@ export function royalGuardianDerivedInputs(S) {
 		talent225: detailValue(225), talent226: detailValue(226), talent230Multi: detailValue(230), talent231Multi: detailValue(231), talent232Multi: detailValue(232),
 		talent225Raw: n(talentInputs.provenance['225Detail']?.value), talent226Raw: n(talentInputs.provenance['226Detail']?.value),
 		talent230MultiRaw: n(talentInputs.provenance['230Detail']?.value), talent231MultiRaw: n(talentInputs.provenance['231Detail']?.value), talent232MultiRaw: n(talentInputs.provenance['232Detail']?.value),
-		zenith10: Math.floor(zenithMarketPerLevel(10) * spelunkLevel), shop65: n(shopUpgBonus(65, S)), shop77: n(shopUpgBonus(77, S)),
+		zenith10: Math.floor(zenithMarketPerLevel(10) * spelunkLevel), shop65: n(shopUpgBonus(65, S)),
 		spelunkBigFish6: n(computeBigFishBonus(6, S)), available: character.available,
 		missing: character.available ? [] : ['Royal Guardian character'], candidateCount: Array.from({ length: Math.max(charClassData.length, S?.lv0AllData?.length || 0) }, (_, index) => Number(charClassData[index]) === 16).filter(Boolean).length, context: character,
-		provenance: { companion141: 'companions(141)', sushi60: 'rogBonusQTY(60, cachedUniqueSushi)', alchemyW14: 'bubbleValByKey(W14, royalCharIdx)', arcade70: 'arcadeBonus(70)', talent225: 'maxTalentBonusDetail(225)', talent226: 'maxTalentBonusDetail(226)', talent230Multi: 'max(1, maxTalentBonusDetail(230))', talent231Multi: 'max(1, maxTalentBonusDetail(231))', talent232Multi: 'max(1, maxTalentBonusDetail(232))', zenith10: 'floor(zenithMarketPerLevel(10) * spelunkData[45][10])', shop65: 'shopUpgBonus(65)', shop77: 'shopUpgBonus(77)', spelunkBigFish6: 'computeBigFishBonus(6)' },
+		provenance: { companion141: 'companions(141)', sushi60: 'rogBonusQTY(60, cachedUniqueSushi)', alchemyW14: 'bubbleValByKey(W14, royalCharIdx)', arcade70: 'arcadeBonus(70)', talent225: 'maxTalentBonusDetail(225)', talent226: 'maxTalentBonusDetail(226)', talent230Multi: 'max(1, maxTalentBonusDetail(230))', talent231Multi: 'max(1, maxTalentBonusDetail(231))', talent232Multi: 'max(1, maxTalentBonusDetail(232))', zenith10: 'floor(zenithMarketPerLevel(10) * spelunkData[45][10])', shop65: 'shopUpgBonus(65)', spelunkBigFish6: 'computeBigFishBonus(6)' },
 	};
 }
 export function royalTalentInputs(S) {
@@ -204,7 +204,7 @@ function _armoryDollarValue(S, index, value = armoryBonus(S, index)) {
 		const derived = royalGuardianDerivedInputs(S);
 		let multiplier = 1 + orbletBonus(S, 6) / 100;
 		if (barForArmory === 4) multiplier *= 1 + n(derived.shop65) / 100;
-		if (barForArmory === n(royalG(S, 3, 7))) multiplier *= 1 + n(derived.shop77) / 100;
+		if (armoryBonus(S, 77) >= 1 && barForArmory === n(royalG(S, 3, 7))) multiplier *= 1 + armoryBonus(S, 77) / 100;
 		return multiplier * (1 + unitSpecEffect(S, [1, 3, 5, 6, 7][barForArmory], {}, value) / 100);
 	}
 	if (index === 37) return 1 / parchmentDropChance(S);
@@ -605,11 +605,11 @@ export function savageCollection(S) { return 5 * (1 + armoryBonus(S, 69) / 100);
 export function globalSupportBreakdown(S) { const armory = armoryEffectDetail(S, 43); const jellyBonus = jellyCompletionBonus(41, S); return { basePercent: 200, armory, jellyBonus, value: supportCollection(S) }; }
 export function globalSavageBreakdown(S) { const armory = armoryEffectDetail(S, 69); return { baseMultiplier: 5, armory, value: savageCollection(S), currencyMultiplier: 0 }; }
 export function resourceRankExpBreakdown(S, mapIdx, ext) { return outpostRankExpBreakdown(S, mapIdx, ext); }
-export function barExpRateBase(S, bar, ext) { ext = ext || {}; const derived = ext.derivedInputs || ext._royalDerived || royalGuardianDerivedInputs(S); let value = (1 + orbletBonus(S, 6) / 100) * (1 + jellyCompletionBonus(1, S) / 100); if (bar === 4) value *= 1 + n(ext.shop65 ?? derived.shop65) / 100; if (bar === n(royalG(S, 3, 7))) value *= 1 + n(ext.shop77 ?? derived.shop77) / 100; return value * (1 + unitSpecEffect(S, [1, 3, 5, 6, 7][bar], ext) / 100); }
+export function barExpRateBase(S, bar, ext) { ext = ext || {}; const derived = ext.derivedInputs || ext._royalDerived || royalGuardianDerivedInputs(S); let value = (1 + orbletBonus(S, 6) / 100) * (1 + jellyCompletionBonus(1, S) / 100); if (bar === 4) value *= 1 + n(ext.shop65 ?? derived.shop65) / 100; if (armoryBonus(S, 77) >= 1 && bar === n(royalG(S, 3, 7))) value *= 1 + armoryBonus(S, 77) / 100; return value * (1 + unitSpecEffect(S, [1, 3, 5, 6, 7][bar], ext) / 100); }
 export function barExpRate(S, bar, mapIdx, ext) { const educationMulti = 1 + 10 * n(row(S, mapIdx)?.[2]) / 100; return barExpRateBase(S, bar, ext) * educationMulti * (outpostIsGlorified(S, mapIdx) ? 2 : 1) * (outpostIsPurified(S, mapIdx) ? 3 : 1) * (1 + outpostRank(S, mapIdx, 1) * armoryBonus(S, 72) / 100) * (1 + supportCollection(S) * _supportCountFor(S, mapIdx, ext) / 100); }
 export function globalRankExpBreakdown(S, ext) {
 	ext = ext || {}; const derived = ext.derivedInputs || ext._royalDerived || royalGuardianDerivedInputs(S); const selectedBar = n(royalG(S, 3, 7)); const unitIds = ['trader', 'surveyor', 'commander', 'knight', 'priest'];
-	return { orblet: orbletEffectDetail(S, 6), shop65: n(ext.shop65 ?? derived.shop65), shop77: n(ext.shop77 ?? derived.shop77), selectedBar, bars: [0, 1, 2, 3, 4].map(bar => ({ bar, name: outpostRankName(bar), contributor: outpostRankContributor(bar), unit: unitIds[bar], baseRate: barExpRateBase(S, bar, ext), purityShopActive: bar === 4, selectedShopActive: bar === selectedBar })) };
+	return { orblet: orbletEffectDetail(S, 6), shop65: n(ext.shop65 ?? derived.shop65), armory77: armoryEffectDetail(S, 77), selectedBar, bars: [0, 1, 2, 3, 4].map(bar => ({ bar, name: outpostRankName(bar), contributor: outpostRankContributor(bar), unit: unitIds[bar], baseRate: barExpRateBase(S, bar, ext), purityShopActive: bar === 4, selectedArmoryActive: armoryBonus(S, 77) >= 1 && bar === selectedBar })) };
 }
 function _rankAssignmentCount(S, mapIdx, bar) { const assignmentType = Math.floor(n(bar)) + 3; return militiaAssignments(S).filter(assignment => assignment.type === assignmentType && assignment.mapIdx === Number(mapIdx)).length; }
 export function outpostRankContributorCount(S, mapIdx, bar) { const index = Math.floor(n(bar)); return index === 0 ? totalUnitsByType(S, mapIdx)[1] : index === 1 ? totalUnitsByType(S, mapIdx)[3] : index >= 2 && index <= 4 ? _rankAssignmentCount(S, mapIdx, index) : 0; }

@@ -307,8 +307,8 @@ export function stoneEfficiency(saveData) {
   var dr = drBonus(saveData) || 1;
   var blueFocusIdx = Math.round(_ola(666)) - 1;   // blue focus (0-5 item ID)
   var purpFocusIdx = Math.round(_ola(667)) - 1;   // purple focus (0-5 relative, stored as 0-5 not 6-11)
-  var blueFocusMulti = Math.max(1, upgBonus(saveData, 9));   // upgBon(9) for blue
-  var purpFocusMulti = Math.max(1, upgBonus(saveData, 16));  // upgBon(16) for purple
+  var blueFocusMulti = 1 + Math.max(0, upgBonus(saveData, 9) / 100);
+  var purpFocusMulti = 1 + Math.max(0, upgBonus(saveData, 16) / 100);
 
   var rows = [];
   for (var i = 0; i < 6; i++) {
@@ -343,8 +343,8 @@ export function stoneEfficiency(saveData) {
 // Best stone to focus: which stone would benefit most from focus
 export function bestStoneFocus(saveData) {
   var dr = drBonus(saveData) || 1;
-  var blueFocusMulti = Math.max(1, upgBonus(saveData, 9));
-  var purpFocusMulti = Math.max(1, upgBonus(saveData, 16));
+  var blueFocusMulti = 1 + Math.max(0, upgBonus(saveData, 9) / 100);
+  var purpFocusMulti = 1 + Math.max(0, upgBonus(saveData, 16) / 100);
   var results = [];
   for (var i = 0; i < 12; i++) {
     var cur = i < 6 ? blueStone(saveData, i) : purpleStone(saveData, i - 6);

@@ -7,8 +7,9 @@ import { node } from '../../node.js';
 import { entityName } from '../../entity-names.js';
 import { obolNamesData, obolMapsData, obolFamilyNames, obolFamilyMaps } from '../../../save/data.js';
 import { ETC_STAT_NAMES, itemUqMatch } from '../../data/common/equipment.js';
+import { obolMiscMulti } from '../w7/menagerie.js';
 
-function scanObols(names, maps, statNames) {
+function scanObols(names, maps, statNames, multiplier) {
   var results = [];
   var len = names ? names.length : 0;
   for (var i = 0; i < len; i++) {
@@ -27,7 +28,7 @@ function scanObols(names, maps, statNames) {
         val += Number(mapData[uqValKey]) || 0;
       }
     }
-    if (val > 0) results.push({ idx: i, name: name, val: val });
+    if (val > 0) results.push({ idx: i, name: name, val: multiplier * val });
   }
   return results;
 }
@@ -45,10 +46,11 @@ export var obol = {
     // Personal obols for this character
     var charNames = obolNamesData[ctx.charIdx] || [];
     var charMaps = obolMapsData[ctx.charIdx] || {};
-    var personal = scanObols(charNames, charMaps, statNames);
+    const multiplier = obolMiscMulti(ctx.saveData);
+    var personal = scanObols(charNames, charMaps, statNames, multiplier);
 
     // Family obols (shared)
-    var family = scanObols(obolFamilyNames, obolFamilyMaps, statNames);
+    var family = scanObols(obolFamilyNames, obolFamilyMaps, statNames, multiplier);
 
     var total = 0;
     var children = [];
@@ -72,6 +74,6 @@ export var obol = {
       children.push(node('Family', fTotal, fChildren, { fmt: '+' }));
       total += fTotal;
     }
-    return node('Obol Bonuses', total, children, { fmt: '+', note: 'obol ' + id });
+    return node('Obol Bonuses', total, children, { fmt: '+', note: 'obol ' + id + '; each contribution includes Silver Jellyfish x' + multiplier });
   },
 };

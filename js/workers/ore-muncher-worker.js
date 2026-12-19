@@ -1,5 +1,5 @@
-import { evaluateOreMuncher, createOreMuncherMining, planOreMiningLevels } from '../stats/ore-muncher.js?v=ore-leveling-1';
-import { oreMuncherTeam, planOreMuncher } from '../stats/systems/common/ore-muncher.js?v=ore-leveling-1';
+import { evaluateOreMuncher, createOreMuncherMining, planOreMiningLevels } from '../stats/ore-muncher.js?v=ore-events-1';
+import { oreMuncherTeam, planOreMuncher } from '../stats/systems/common/ore-muncher.js?v=ore-events-1';
 
 self.onmessage = ({ data }) => {
   try {

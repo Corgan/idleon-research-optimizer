@@ -304,17 +304,21 @@ function _buildCombatInputs(saveData, charIdx, mapIdx, opts) {
         { name: 'W5 merit level at W1 coefficient', val: tsd(0) * tk(4), fmt: '%' },
       ], note: 'Native Grotto merit-index quirk.' };
     }
-    // The caveC branch (TempleTorchBonuses(2,0) + common) is dead: the later
-    // caveD branch writes into MonsterDefinitionsGET.caveC instead of caveD,
-    // and caveD follows caveC in Object.keys order. Final caveC RespawnTime is
-    // caveD's base / (1 + (Cglunko_Respawn + B_UPG(100,25))/100) — getDef
-    // reads that base through RESPAWN_BASE_ALIAS — while caveD keeps its raw value.
     if (!('caveC' in out)) {
-      const cove = _num(cglunkoRespawnBonus(S)), cavern = computeBUpg(100, 25, S);
-      out.caveC = cove + cavern;
+      const torches = 5 * (Number(S.holesData?.[11]?.[59]) || 0);
+      out.caveC = torches + common + a44 + tsd(0) * tk(4);
       if (respawnTrees) respawnTrees.caveC = { name: 'Temple respawn bonus', val: out.caveC, fmt: '%', children: [
+        { name: 'Temple torch respawn', val: torches, fmt: '%' }, commonTree,
+        { name: 'W1 achievement bonus', val: a44, fmt: '%' },
+        { name: 'W5 merit level at W1 coefficient', val: tsd(0) * tk(4), fmt: '%' },
+      ] };
+    }
+    if (!('caveD' in out)) {
+      const cove = _num(cglunkoRespawnBonus(S)), cavern = computeBUpg(100, 25, S);
+      out.caveD = cove + cavern;
+      if (respawnTrees) respawnTrees.caveD = { name: 'Cove respawn bonus', val: out.caveD, fmt: '%', children: [
         { name: 'Cove respawn upgrade', val: cove, fmt: '%' }, { name: 'Cavern respawn upgrade', val: cavern, fmt: '%' },
-      ], note: 'The native Cove branch overwrites the Temple definition; shared bonuses are replaced.' };
+      ] };
     }
     if (Array.isArray(S.spelunkData) && S.spelunkData.length) {
       const bigFish = _num(computeBigFishBonus(0, S)), merit = tsd(6) * tk(6);
@@ -337,7 +341,7 @@ function _buildCombatInputs(saveData, charIdx, mapIdx, opts) {
     return out;
   }, 'MonsterRespawnTimeReset per-list divisors (src 74353)', {
     ...(respawnTrees ? { breakdowns: respawnTrees } : {}),
-    note: 'caveC uses caveD\'s base with the Cglunko divisor (source caveD branch writes caveC); caveD stays raw. riftAll and the Vain-portal NONdummies[55] term are not rescaled; fm_rat uses ratRespawnSeconds',
+    note: 'Temple and Cove use their own base respawns and independent divisors. riftAll and the Vain-portal NONdummies[55] term are not rescaled; fm_rat uses ratRespawnSeconds',
   });
   put('ratRespawnSeconds', () => (Array.isArray(S.royalGData) && S.royalGData.length ? ratResp(S) : null),
     'MonsterRespawnTimeReset fm_rat (src 74353) = RoyalG("RatResp") when RoyalG is nonempty (src 92955)');
@@ -499,7 +503,7 @@ function _buildCombatInputs(saveData, charIdx, mapIdx, opts) {
     for (const k of Object.keys(bags)) n += Number(bags[k]) || 0;
     if (Number(S.bundlesData?.bun_i) === 1) n += 5; // saved bundle, not the auto-loot toggle
     return Math.min(112, Math.round(n));
-  }, 'InventorySlotsOwned (ExtraInventory = round(3·ES12 + 8·bon_f + 15·bon_x + 19·bon_y + 2·ES59))', { default: 16 });
+  }, 'InventorySlotsOwned (ExtraInventory includes ES12, bon_f/x/y and ES59)', { default: 16 });
   put('inventory', () => {
     const inv = S.itemQuantityData?.inventories?.[ci];
     if (!inv?.available) throw new Error('InventoryOrder_X/ItemQTY_X unavailable');
@@ -524,7 +528,7 @@ function _buildCombatInputs(saveData, charIdx, mapIdx, opts) {
   put('questComplete', () => _clone(S.questCompleteData?.[ci] || {}), 'QuestComplete_X');
   put('cards0', () => _clone(S.cards0Data || {}), 'Cards[0]');
   put('cards1', () => _clone(S.cards1Data || []), 'Cards[1]');
-  const OLA_KEYS = [29, 57, 101, 107, 108, 110, 111, 114, 137, 138, 139, 152, 193, 216, 217, 325, 327, 336, 365, 367, 390, 393, 395, 396, 397, 398, 399, 400, 401, 452, 456, 487, 539, 598, 599, 605, 615];
+  const OLA_KEYS = [29, 57, 101, 107, 108, 110, 111, 114, 137, 138, 139, 152, 193, 216, 217, 325, 327, 336, 365, 367, 390, 393, 395, 396, 397, 398, 399, 400, 401, 452, 456, 487, 539, 598, 599, 605, 615, 672];
   for (const k of OLA_KEYS) {
     put('ola' + k, () => Number(ola[k]) || 0, 'OptionsListAccount[' + k + ']');
   }
@@ -581,13 +585,13 @@ function _buildCombatInputs(saveData, charIdx, mapIdx, opts) {
     if (n == null || !Number.isFinite(Number(n))) throw new Error('CurrenciesOwned.ObolFragments missing or invalid');
     return Number(n);
   }, 'CYObolFragments / CurrenciesOwned.ObolFragments (2 billion cap)', { default: 0 });
-  // Halloween event status uses the source's fixed expiry plus server bypass days.
+  // Event status uses the source's fixed expiry plus server bypass days.
   put('eventStatus', () => {
     const sv = raw?.serverVars;
     if (!sv || typeof sv !== 'object') throw new Error('serverVars missing (pass rawSave)');
     const now = Number(S.timeAwayData?.GlobalTime) || 0;
-    const end = 17942112e5 + 864e5 * Math.max(0, Number(sv.EventTimerBypass) || 0);
-    return sv.EventActive === 'SpoopyYes' && now * 1000 < end ? 'On' : 'NahOff';
+    const end = 17996544e5 + 864e5 * Math.max(0, Number(sv.EventTimerBypass) || 0);
+    return sv.EventActive === 'Snowgoog' && now * 1000 < end ? 'On' : 'NahOff';
   }, 'serverVars.EventActive + NONdummies[10]≈TimeAway.GlobalTime*1000 (eventStatus)', { default: 'NahOff' });
   // TenteyeclePCT (src 92409): TesseractArcanist==1 ? min(ArcaneUpgBonus(7), T483_1) : T483_1.
   // The arcanist form flag is runtime state (default 0), so the save value is T483_1.

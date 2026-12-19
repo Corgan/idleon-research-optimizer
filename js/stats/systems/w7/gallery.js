@@ -42,7 +42,8 @@ export function capevineBonusSystemOn(charIdx) {
 
 export function capevineBonusMulti(saveData, slot = 999) {
   var capes = saveData.spelunkData?.[54] || [];
-  var goldenSlots = Math.round(1 + ((Number(optionsListData[669]) || 0) + 3 * hasBundle(saveData, 'ban_o')));
+  var goldenSlots = Math.round(1 + ((Number(optionsListData[669]) || 0) + 3 * hasBundle(saveData, 'ban_o')
+    + eventShopOwned(69, saveData.cachedEventShopStr)));
   var multi = 1 + (capes.length + companionBonusForSave(105, saveData)) / 100;
   return goldenSlots > slot || slot === 999 ? multi : .25 * multi;
 }
@@ -208,7 +209,7 @@ export var nametag = {
       if (lv < 1) continue;
       var drEntries = NAMETAG_DR[i];
       if (!drEntries) continue;
-      var tier = NAMETAG_TIER_SCALE[Math.min(4, lv - 1)];
+      var tier = lv >= 5 && eventShopOwned(72, saveData.cachedEventShopStr) ? 3 : NAMETAG_TIER_SCALE[Math.min(4, lv - 1)];
       for (var j = 0; j < drEntries.length; j++) {
         if (!statNameMap[drEntries[j].stat]) continue;
         var val = tier * gbm * drEntries[j].val;

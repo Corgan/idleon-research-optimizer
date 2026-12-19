@@ -39,6 +39,6 @@ export var cloudBonusSys = {
 
 export function computeAllShimmerBonuses(saveData) {
   var artTier31 = Number(saveData.sailingData && saveData.sailingData[3] && saveData.sailingData[3][31]) || 0;
-  var shimmerMulti = artTier31 > 0 ? Math.max(1, Math.min(4, 1 + artTier31)) : 1;
+  var shimmerMulti = artTier31 > 0 ? Math.max(1, Math.min(10, 1 + artTier31)) : 1;
   return shimmerMulti;
 }

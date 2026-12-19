@@ -761,10 +761,10 @@ export function dungeonPickup(sim, item) {
     let gain = DA * (1 + Math.floor(rng.randomFloat() + DP));
     olaAdd(654 + n, gain);
     if (n === Math.round(N(ola(666)) - 1)) {
-      const g2 = Math.max(cglunkoUpgBon(9, ola) - 1, 0) * DA * (1 + Math.floor(rng.randomFloat() + DP));
+      const g2 = Math.max(cglunkoUpgBon(9, ola) / 100, 0) * DA * (1 + Math.floor(rng.randomFloat() + DP));
       olaAdd(654 + n, g2); gain += g2;
     } else if (n === Math.round(N(ola(667)) + 5) && 6 <= n) {
-      const g2 = Math.max(cglunkoUpgBon(16, ola) - 1, 0) * DA * (1 + Math.floor(rng.randomFloat() + DP));
+      const g2 = Math.max(cglunkoUpgBon(16, ola) / 100, 0) * DA * (1 + Math.floor(rng.randomFloat() + DP));
       olaAdd(654 + n, g2); gain += g2;
     }
     C.holeShapesGained += gain;

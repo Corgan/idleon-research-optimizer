@@ -28,7 +28,7 @@ const _clone = (v) => JSON.parse(JSON.stringify(v));
 const _isRecipe = (name) => name.indexOf('SmithingRecipes') !== -1 || name.indexOf('TalentBook') !== -1;
 const _isGem = (name) => name.indexOf('PremiumGem') !== -1 || name.indexOf('Timecandy') !== -1;
 // RunCodeOfType("Event_BoxDrop") (src 65973).
-const EVENT_BOX_DROP = 'Quest79';
+const EVENT_BOX_DROP = 'Quest113';
 const GI77_EXCLUDED = ['crabcakeB', 'shovelY', 'sheepB', 'slimeR', 'snakeY', 'filler'];
 
 function _unmodelled(sim, key, detail) {
@@ -667,21 +667,26 @@ export function onKill(sim, mon) {
     W.createMonster(sim, mon.type, mon.node, rng.randomInt(node.x | 0, node.length | 0));
     sim.emit('crystalRespawn', { from: mon.uid, type: mon.type, t: sim.timeMs }); // Chocolatey Chip (src 63654)
   }
-  // Event gate (src 63655): box roll, then the always-on event quest items.
+  // Event gate: box roll, then level-15 event quest items.
   const lv = N(v.level);
   const ola = st.ola;
-  if ((map < 20 || map > 23) && !mon.worship && String(v.eventStatus) === 'On' && lv > 12 && N(ola[29]) < 50) {
+  if (!sim.scene.name.includes('Tutorial') && (map < 20 || map > 23) && N(mon.worship) !== 1 && String(v.eventStatus) === 'On' && lv > 12 && N(ola[29]) < 50) {
     if (rng.randomInt(1, Math.max(3, 3 + Math.round(2 * Math.floor(Math.min(1e4, lv) / 25) + 20 * Math.floor(Math.min(1e4, lv) / 200))) | 0) === 1) {
       dropSomething(sim, EVENT_BOX_DROP, 1, 0, 0, 0, mon.node, 0, dx, 'eventBox');
       ola[29] = Math.round(N(ola[29]) + 1);
       if (N(ola[29]) === 50) ola[325] = Math.round(N(ola[325]) + 1);
     }
-    const inv = st.inventory?.order || [];
-    if (!inv.includes('Quest111')) dropSomething(sim, 'Quest111', 1, 0, 0, 0, mon.node, 0, dx, 'event');
-    if (!inv.includes('Quest114')) dropSomething(sim, 'Quest114', 1, 0, 0, 0, mon.node, 0, dx, 'event');
-    if (!(inv.includes('Quest119') && N(ola[605]) !== 0)) {
-      dropSomething(sim, 'Quest119', 1, 0, 0, 0, mon.node, 0, dx, 'event');
-      ola[605] = 1;
+    if (lv >= 15) {
+      const inv = st.inventory?.order || [];
+      if (!inv.includes('Quest111') || N(ola[672]) > 0) {
+        dropSomething(sim, 'Quest111', 1, 0, 0, 0, mon.node, 0, dx, 'event');
+        ola[672] = Math.round(N(ola[672]) - 1);
+      }
+      if (!inv.includes('Quest114')) dropSomething(sim, 'Quest114', 1, 0, 0, 0, mon.node, 0, dx, 'event');
+      if (!(inv.includes('Quest119') && N(ola[605]) !== 0)) {
+        dropSomething(sim, 'Quest119', 1, 0, 0, 0, mon.node, 0, dx, 'event');
+        ola[605] = 1;
+      }
     }
   }
   // EXP (dummyDamageDealt chain).

@@ -16,13 +16,15 @@ function _index(value, count, name) {
   return value;
 }
 
-export function oreMuncherInputs(S, { companion, arcade }) {
+export function oreMuncherInputs(S, { companion, arcade, grid = 0, event70 = 0 }) {
   return {
     ranks: Array.from({ length: 7 }, (_, i) => _number(S.research?.[19]?.[2 * i], 'Muncher rank', true)),
     exp: Array.from({ length: 7 }, (_, i) => _number(S.research?.[19]?.[2 * i + 1], 'Muncher EXP')),
     levels: Array.from({ length: 35 }, (_, i) => _number(S.research?.[20]?.[i], 'Upgrade level', true)),
     companion: _number(companion, 'Companion EXP bonus'),
     arcade: _number(arcade, 'Arcade EXP bonus'),
+    grid: _number(grid, 'Research Grid EXP bonus'),
+    event70: _number(event70, 'Event Shop cost reduction'),
   };
 }
 
@@ -32,6 +34,7 @@ function _bonus(input, muncher, upgrade) {
 
 export function oreMuncherExpRate(input) {
   const rate = (1 + input.companion / 100) * (1 + input.arcade / 100)
+    * (1 + (input.grid ?? 0) / 100)
     * (1 + (_bonus(input, 0, 1) + (_bonus(input, 2, 1)
       + (_bonus(input, 4, 1) + _bonus(input, 6, 1)))) / 100);
   return _number(rate, 'Muncher EXP rate');
@@ -50,7 +53,8 @@ export function oreMuncherQuote(input, muncher, upgrade) {
   const reduction = Math.max(.001,
     1 / (1 + rank * (1 + _bonus(input, 1, 1)) / 100)
     * (1 / (1 + _bonus(input, 3, 1) / 100))
-    * (1 / (1 + _bonus(input, 5, 1) / 100)));
+    * (1 / (1 + _bonus(input, 5, 1) / 100))
+    * (1 / (1 + 2 * (input.event70 ?? 0))));
   const cost = _number(reduction * definition.baseCost * Math.pow(definition.growth, level), 'Upgrade quote');
   return { ...definition, rank, level, reduction, cost, bonus: _bonus(input, muncher, upgrade),
     nextBonus: definition.perLevel * (level + 1), unlocked: rank >= definition.rankRequired };
@@ -178,13 +182,33 @@ function _goalValue(input, goal) {
 function _farm(input, team, hours) {
   const updated = { ...input, ranks: [...input.ranks], exp: [...input.exp] };
   const rate = oreMuncherExpRate(input);
+  const counts = _teamCounts(team);
   for (let m = 0; m < 7; m++) {
-    const count = team.filter(row => Math.floor((Number(row.key.slice(3)) - 1) / 2) === m)
-      .reduce((n, row) => n + (row.characters?.length || 0), 0);
-    const settled = settleOreMuncherRank(input.ranks[m], input.exp[m] + hours * rate * count);
+    const settled = settleOreMuncherRank(input.ranks[m], input.exp[m] + hours * rate * counts[m]);
     updated.ranks[m] = settled.rank; updated.exp[m] = settled.exp;
   }
   return updated;
+}
+
+function _teamCounts(team) {
+  const counts = Array(7).fill(0);
+  for (const row of team) counts[Math.floor((Number(row.key.slice(3)) - 1) / 2)] += row.characters?.length || 0;
+  return counts;
+}
+
+function _rankEvents(input, team, hours, startHours) {
+  const counts = _teamCounts(team), rate = oreMuncherExpRate(input), events = [];
+  const endRanks = _farm(input, team, hours).ranks;
+  for (let m = 0; m < 7; m++) {
+    let rank = input.ranks[m], needed = -input.exp[m], gained = 0;
+    const end = endRanks[m];
+    while (rank < end) {
+      needed += oreMuncherRankRequirement(rank++);
+      events.push({ muncher: m, rank, hours: startHours + (needed <= 0 ? 0 : needed / (rate * counts[m])) });
+      if (++gained > 10000) throw new Error('Rank events exceed 10000 levels.');
+    }
+  }
+  return events.sort((a, b) => a.hours - b.hours || a.muncher - b.muncher);
 }
 
 function _farmingLayouts(matrix, assignments, farming, target, candidates, input, balances) {
@@ -222,14 +246,14 @@ function _farmingLayouts(matrix, assignments, farming, target, candidates, input
 }
 
 export function planOreMuncher(input, team, stock, {
-  hours = 168, depth = 24, beamWidth = 24, goal = 'muncher-exp', farming = 'current',
+  hours = 168, depth = null, beamWidth = 24, goal = 'muncher-exp', farming = 'current',
   matrix = null, assignments = {}, mining = null,
 } = {}, onProgress = () => {}) {
   hours = _number(hours, 'Farming horizon');
-  depth = _number(depth, 'Purchase limit', true);
+  if (depth != null) depth = _number(depth, 'Purchase limit', true);
   beamWidth = _number(beamWidth, 'Beam width', true);
-  if (hours > 8760 || depth < 1 || depth > 64 || beamWidth < 1 || beamWidth > 64)
-    throw new Error('Planner limits: one year, 1-64 purchases and 1-64 beam states.');
+  if (hours > 8760 || (depth != null && (depth < 1 || depth > 64)) || beamWidth < 1 || beamWidth > 64)
+    throw new Error('Planner limits: one year, 1-64 beam states, and optional 1-64 purchase depth.');
   if (!ORE_MUNCHER_GOALS.some(row => row.id === goal)) throw new Error('Invalid planner goal.');
   if (!['current', 'single', 'parallel'].includes(farming)) throw new Error('Invalid farming mode.');
   if (farming !== 'current' && !matrix) throw new Error('Character Mining rates are required for reassignment.');
@@ -263,47 +287,68 @@ export function planOreMuncher(input, team, stock, {
   let beam = [best], evaluated = 0;
   const better = (a, b) => a.score > b.score || a.score === b.score
     && (a.actions.length < b.actions.length || a.actions.length === b.actions.length && a.time < b.time);
-  for (let pass = 0; pass < depth && beam.length; pass++) {
+  for (let pass = 0; (depth == null || pass < depth) && beam.length; pass++) {
     const next = [], seen = new Set();
     for (const state of beam) {
       const currentMatrix = mining ? mining(state.input) : matrix;
-      for (const candidate of candidates) for (const layout of _farmingLayouts(
-        currentMatrix, assignments, farming, candidate.material, candidates, state.input, state.balances)) {
-      const streams = currentMatrix ? oreMuncherTeam(currentMatrix, layout) : state.team;
-      const rates = Object.fromEntries(streams.map(row => [row.key, _number(row.rate, 'Assigned ' + row.key + ' rate')]));
-      const available = hours - state.time;
-      const trial = wait => {
-        const projected = _farm(state.input, streams, wait);
-        const quote = oreMuncherQuote(projected, candidate.muncher, candidate.upgrade);
-        return { projected, quote, affordable: quote.unlocked
-          && state.balances[quote.material] + wait * rates[quote.material] >= quote.cost };
-      };
-      let wait = 0, result = trial(0);
-      if (!result.affordable) {
-        if (!trial(available).affordable) continue;
-        let lo = 0, hi = available;
-        for (let i = 0; i < 40; i++) {
-          const mid = (lo + hi) / 2;
-          if (trial(mid).affordable) hi = mid; else lo = mid;
+      const layouts = new Map(), phaseRate = oreMuncherExpRate(state.input);
+      for (const candidate of candidates) {
+        if (!layouts.has(candidate.material)) layouts.set(candidate.material, _farmingLayouts(
+          currentMatrix, assignments, farming, candidate.material, candidates, state.input, state.balances)
+          .map(layout => {
+            const streams = currentMatrix ? oreMuncherTeam(currentMatrix, layout) : state.team;
+            return { layout, streams, counts: _teamCounts(streams) };
+          }));
+        for (const { layout, streams, counts } of layouts.get(candidate.material)) {
+          const rates = Object.fromEntries(streams.map(row => [row.key, _number(row.rate, 'Assigned ' + row.key + ' rate')]));
+          const available = hours - state.time;
+          const trial = wait => {
+            const m = candidate.muncher;
+            const projected = { ...state.input, ranks: [...state.input.ranks] };
+            projected.ranks[m] = settleOreMuncherRank(state.input.ranks[m],
+              state.input.exp[m] + wait * phaseRate * counts[m]).rank;
+            const quote = oreMuncherQuote(projected, candidate.muncher, candidate.upgrade);
+            return { quote, affordable: quote.unlocked
+              && state.balances[quote.material] + wait * rates[quote.material] >= quote.cost };
+          };
+          let wait = 0, result = trial(0);
+          if (!result.affordable) {
+            if (!trial(available).affordable) continue;
+            let lo = 0, hi = available;
+            for (let i = 0; i < 40; i++) {
+              const mid = (lo + hi) / 2;
+              if (trial(mid).affordable) hi = mid; else lo = mid;
+            }
+            wait = hi; result = trial(wait);
+          }
+          const { quote } = result, projected = _farm(state.input, streams, wait), time = state.time + wait;
+          const balances = Object.fromEntries(Object.keys(state.balances).map(key =>
+            [key, _number(state.balances[key] + wait * (rates[key] || 0), 'Projected ore balance')]));
+          balances[quote.material] = Math.max(0, balances[quote.material] - quote.cost);
+          const updated = { ...projected, levels: [...projected.levels] };
+          updated.levels[5 * candidate.muncher + candidate.upgrade]++;
+          if (!Number.isSafeInteger(updated.levels[5 * candidate.muncher + candidate.upgrade]))
+            throw new Error('Upgrade level exceeds numeric precision.');
+          const child = { input: updated, balances, time, team: streams, assignments: layout,
+            actions: [...state.actions, { ...quote, hours: time, waitHours: wait, toLevel: quote.level + 1,
+              expRate: oreMuncherExpRate(updated), assignments: { ...layout },
+              ranksBefore: [...state.input.ranks], ranksAfter: [...projected.ranks] }] };
+          child.score = _goalValue(finish(child), goal);
+          const key = JSON.stringify([updated.levels, updated.ranks, updated.exp, time, balances, layout]);
+          if (seen.has(key)) continue;
+          seen.add(key); evaluated++; next.push(child);
+          if (better(child, best)) best = child;
         }
-        wait = hi; result = trial(wait);
       }
-      const { quote, projected } = result, time = state.time + wait;
-      const balances = Object.fromEntries(Object.keys(state.balances).map(key =>
-        [key, _number(state.balances[key] + wait * (rates[key] || 0), 'Projected ore balance')]));
-      balances[quote.material] = Math.max(0, balances[quote.material] - quote.cost);
-      const updated = { ...projected, levels: [...projected.levels] };
-      updated.levels[5 * candidate.muncher + candidate.upgrade]++;
-      const child = { input: updated, balances, time, team: streams, assignments: layout,
-        actions: [...state.actions, { ...quote, hours: time, waitHours: wait, toLevel: quote.level + 1,
-          expRate: oreMuncherExpRate(updated), assignments: { ...layout },
-          ranksBefore: [...state.input.ranks], ranksAfter: [...projected.ranks] }] };
-      child.score = _goalValue(finish(child), goal);
-      const key = JSON.stringify([updated.levels, updated.ranks, updated.exp, time, balances, layout]);
-      if (seen.has(key)) continue;
-      seen.add(key); evaluated++; next.push(child);
-      if (better(child, best)) best = child;
+      // Preserve every possible finalist of the diversity selection below without retaining all children.
+      next.sort((a, b) => b.score - a.score || a.time - b.time);
+      const retained = new Set(next.slice(0, beamWidth));
+      for (const candidate of candidates) {
+        const champion = next.find(row => row.actions.at(-1).muncher === candidate.muncher
+          && row.actions.at(-1).upgrade === candidate.upgrade);
+        if (champion) retained.add(champion);
       }
+      for (let i = next.length - 1; i >= 0; i--) if (!retained.has(next[i])) next.splice(i, 1);
     }
     next.sort((a, b) => b.score - a.score || a.time - b.time);
     const diverse = [];
@@ -314,10 +359,25 @@ export function planOreMuncher(input, team, stock, {
     }
     for (const row of next) if (diverse.length < beamWidth && !diverse.includes(row)) diverse.push(row);
     beam = diverse;
-    onProgress({ fraction: (pass + 1) / depth, label: 'Comparing purchase sequences' });
+    onProgress({ fraction: depth == null ? (pass + 1) / (pass + 9) : (pass + 1) / depth,
+      label: 'Comparing purchase sequences: ' + (pass + 1) + ' purchases deep' });
   }
-  return { actions: best.actions, goal, farming, baseline, value: best.score,
+  let eventInput = initialInput, eventTime = 0;
+  const initialRankUps = _rankEvents(input, team, 0, 0);
+  const actions = best.actions.map(action => {
+    const phaseTeam = matrix ? oreMuncherTeam(matrix, action.assignments) : team;
+    const rankUps = _rankEvents(eventInput, phaseTeam, action.waitHours, eventTime);
+    eventInput = _farm(eventInput, phaseTeam, action.waitHours);
+    eventInput = { ...eventInput, levels: [...eventInput.levels] };
+    eventInput.levels[5 * action.muncher + action.upgrade]++;
+    eventTime = action.hours;
+    return { ...action, rankUps };
+  });
+  const tailRankUps = _rankEvents(best.input, best.team, hours - best.time, best.time);
+  onProgress({ fraction: 1, label: 'Purchase comparison complete' });
+  return { actions, initialRankUps, goal, farming, baseline, value: best.score,
     expRate: oreMuncherExpRate(best.input), savedExpRate, gain: best.score / baseline - 1,
-    ranks: finish(best).ranks, tail: { hours: hours - best.time, assignments: { ...best.assignments } },
+    ranks: finish(best).ranks, tail: { hours: hours - best.time, startHours: best.time,
+      rankUps: tailRankUps, assignments: { ...best.assignments } },
     hours, evaluated, depth, beamWidth, proven: false, quotedBudget: true };
 }

@@ -2,7 +2,7 @@ import { initSaveLoader } from './save-loader.js';
 import { fmtVal } from '../renderers/format.js';
 import { oreMuncherTeam, oreMuncherExpRate, oreMuncherRankRequirement,
   settleOreMuncherRank, oreMuncherRankEta, oreMuncherUpgradeEtas,
-  oreMuncherUpgradeProjection, oreMuncherRankProjection, ORE_MUNCHER_GOALS } from '../stats/systems/common/ore-muncher.js?v=ore-leveling-1';
+  oreMuncherUpgradeProjection, oreMuncherRankProjection, ORE_MUNCHER_GOALS } from '../stats/systems/common/ore-muncher.js?v=ore-events-1';
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value).replace(/[&<>"']/g, c =>
@@ -10,6 +10,7 @@ const esc = value => String(value).replace(/[&<>"']/g, c =>
 let latestRaw = null, snapshot = null, worker = null, job = 0, active = null;
 let saveRevision = 0;
 let assignments = {}, plan = null, rosterKey = '', snapshotRaw = null;
+let planGroups = [];
 const openMunchers = new Set();
 const openProjections = new Set(), projectionSelections = new Map(), openProjectionTables = new Set();
 let projections = new Map();
@@ -20,7 +21,7 @@ const time = hours => hours == null ? 'Not estimable' : hours === 0 ? 'Ready now
 const cell = (label, html) => `<td data-label="${esc(label)}">${html}</td>`;
 const errorHtml = message => `<span class="error">${esc(message)}</span>`;
 function showError(message) { $('error').textContent = message || ''; $('error').hidden = !message; }
-function clearPlan() { plan = null; $('plan-result').replaceChildren(); }
+function clearPlan() { plan = null; planGroups = []; $('plan-result').replaceChildren(); }
 function clearLeveling() { $('level-result').replaceChildren(); }
 function cancel(label = 'Cancelled.') {
   if (!active && !worker) return;
@@ -45,7 +46,7 @@ function run(type, payload) {
     cancel('Calculation failed.'); showError(message);
   };
   try {
-    worker = new Worker(new URL('../workers/ore-muncher-worker.js?v=ore-leveling-1', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('../workers/ore-muncher-worker.js?v=ore-events-1', import.meta.url), { type: 'module' });
     worker.onerror = event => { event.preventDefault(); fail(event.message || 'Ore Muncher worker failed.'); };
     worker.onmessageerror = () => fail('Could not read the worker response.');
     worker.onmessage = ({ data }) => {
@@ -322,27 +323,91 @@ function renderRanks() {
 }
 function renderPlan() {
   const goal = ORE_MUNCHER_GOALS.find(row => row.id === plan.goal);
-  const farming = layout => Object.entries(layout).filter(([, key]) => key).map(([ci, key]) =>
-    esc(snapshot.matrix.find(character => character.ci === Number(ci)).name) + ' &rarr; '
-    + esc(snapshot.resources.find(ore => ore.key === key).name)).join('; ');
+  const oreName = key => esc(snapshot.resources.find(ore => ore.key === key).name);
+  const farming = layout => {
+    const counts = new Map();
+    for (const key of Object.values(layout).filter(Boolean)) counts.set(key, (counts.get(key) || 0) + 1);
+    return [...counts].map(([key, count]) => `<span class="plan-chip">${count} &times; ${oreName(key)}</span>`).join('')
+      || '<span class="muted">No assigned miners</span>';
+  };
+  const ranks = events => {
+    const grouped = new Map();
+    for (const event of events) {
+      const previous = grouped.get(event.muncher);
+      grouped.set(event.muncher, { from: previous?.from ?? event.rank - 1, to: event.rank });
+    }
+    return [...grouped].map(([m, row]) =>
+      `<span class="plan-chip plan-rank">${oreName('Ore' + (2 * m + 1))} rank ${row.from} &rarr; ${row.to}</span>`).join('');
+  };
+  planGroups = [];
+  for (const action of plan.actions) {
+    const previous = planGroups.at(-1), last = previous?.at(-1);
+    if (last && last.muncher === action.muncher && last.upgrade === action.upgrade
+      && last.material === action.material && last.toLevel + 1 === action.toLevel) previous.push(action);
+    else planGroups.push([action]);
+  }
   const value = number => plan.goal === 'feed-cost' ? exact(100 * (1 - 1 / number), '%')
     : exact(number, plan.goal === 'muncher-exp' ? ' EXP/h' : 'x');
   $('plan-result').innerHTML = `<div class="cards plan-summary">
     <div class="card"><h3>${esc(goal.name)} · no purchases</h3><div class="value">${value(plan.baseline)}</div></div>
     <div class="card"><h3>Planned</h3><div class="value">${value(plan.value)}</div></div>
     <div class="card"><h3>${plan.goal === 'feed-cost' ? 'Purchasing power gain' : 'Projected gain'}</h3><div class="value">${exact(plan.gain * 100, '%')}</div><p class="muted">Over ${exact(plan.hours, ' h')}</p></div></div>
-    <h3>Purchase order</h3>
-    ${plan.actions.length ? `<ol class="plan-steps">${plan.actions.map(row =>
-      `<li><div class="plan-step"><strong>${esc(row.name)} &rarr; level ${row.toLevel}</strong><span>At ${time(row.hours)}</span></div>
-      ${row.waitHours > 0 ? `<div class="plan-step-meta">Farm ${time(row.waitHours)}: ${farming(row.assignments)}</div>` : ''}
-      <div class="plan-step-meta"><span>Quote: ${exact(row.cost)} ${esc(snapshot.resources.find(ore => ore.key === row.material).name)}</span>
-      <span>Shared rate: ${exact(row.expRate, ' EXP/h')}</span>
-      ${row.ranksAfter.map((rank, m) => rank > row.ranksBefore[m]
-        ? `<span>${esc(snapshot.resources[2 * m].name)} rank ${row.ranksBefore[m]} &rarr; ${rank}</span>` : '').join('')}</div></li>`).join('')}</ol>`
+    <h3>Purchase order <span class="muted">${plan.actions.length} purchases &middot; ${planGroups.length} groups</span></h3>
+    ${plan.initialRankUps.length ? `<div class="plan-step-meta">Settle now ${ranks(plan.initialRankUps)}</div>` : ''}
+    ${plan.actions.length ? `<ol class="plan-steps">${planGroups.map((rows, index) => {
+      const first = rows[0], last = rows.at(-1);
+      const layouts = rows.filter(row => row.waitHours > 0).filter((row, i, all) =>
+        i === 0 || JSON.stringify(row.assignments) !== JSON.stringify(all[i - 1].assignments));
+      const farmHours = rows.reduce((sum, row) => sum + row.waitHours, 0);
+      return `<li><details class="plan-group" data-plan-group="${index}" data-purchases="${rows.length}"><summary>
+        <span class="plan-timing">${time(first.hours)}${first.hours !== last.hours ? ' &ndash; ' + time(last.hours) : ''}</span>
+        <span class="plan-upgrade"><strong>${esc(first.name)}</strong><span>Lv ${first.toLevel}${rows.length > 1 ? ' &ndash; ' + last.toLevel + ' <span class="muted">(+' + rows.length + ')</span>' : ''}</span></span>
+        <span class="plan-cost">${exact(rows.reduce((sum, row) => sum + row.cost, 0))} ${oreName(first.material)}</span>
+        </summary><div data-plan-group-body></div></details>
+        <div class="plan-step-meta">${farmHours > 0 ? `<span>Mine ${time(farmHours)}</span>${farming(rows.find(row => row.waitHours > 0).assignments)}${layouts.length > 1 ? `<span class="muted">+${layouts.length - 1} team changes</span>` : ''}` : ''}
+        ${ranks(rows.flatMap(row => row.rankUps))}</div></li>`;
+    }).join('')}</ol>`
       : '<p>No improving purchase within this horizon.</p>'}
-    ${plan.goal === 'feed-cost' && plan.tail.hours > 0 ? `<p>Farm the remaining ${time(plan.tail.hours)}: ${farming(plan.tail.assignments) || 'No assigned miners'}.</p>` : ''}
-    <details><summary>Search details</summary><p class="muted">Compared ${plan.evaluated} states; ${plan.beamWidth}-state beam, at most ${plan.depth} purchases. Best-found, not a global optimum. Storage funding; continuous ore/EXP estimates, not exact claim rounding or stack debits. Claim and settle ranks before buying. Mining income rebuilds after purchases; gear, character levels and food remain fixed. Mining goals show Muncher upgrade multipliers only. Feed reduction compares geometric mean purchasing power across the seven projected ranks. Parallel phases compare bounded two-ore splits; unassigned characters never join. Check map access in game.</p></details>`;
+    ${plan.tail.hours > 0 ? `<div class="plan-tail"><strong>Finish farming</strong><div class="plan-step-meta"><span>${time(plan.tail.hours)} remaining</span>${farming(plan.tail.assignments)}${ranks(plan.tail.rankUps)}</div>
+      <details data-plan-tail><summary>Details</summary><div data-plan-group-body></div></details></div>` : ''}
+    <details class="plan-search"><summary>Search details</summary><p class="muted">Compared ${plan.evaluated} states with a ${plan.beamWidth}-state beam and no total purchase cap. Best-found, not a global optimum. Storage funding; continuous ore/EXP estimates, not exact claim rounding or stack debits. Claim and settle ranks before buying. Mining income rebuilds after purchases; gear, character levels and food remain fixed. Mining goals show Muncher upgrade multipliers only. Feed reduction compares geometric mean purchasing power across the seven projected ranks. Parallel phases compare bounded two-ore splits; unassigned characters never join. Check map access in game.</p></details>`;
 }
+$('plan-result').addEventListener('toggle', event => {
+  const details = event.target;
+  if (!details.matches('[data-plan-group],[data-plan-tail]') || !details.open || !details.isConnected || !plan) return;
+  const body = details.querySelector('[data-plan-group-body]');
+  if (body.hasChildNodes()) return;
+  const rows = details.hasAttribute('data-plan-tail') ? [] : planGroups[Number(details.dataset.planGroup)];
+  const events = [];
+  const rankRow = row => events.push({ hours: row.hours, text: esc(snapshot.resources[2 * row.muncher].name)
+    + ' Muncher rank ' + row.rank, value: '' });
+  const farmRow = (layout, hours, duration) => {
+    const ores = new Map();
+    for (const [ci, key] of Object.entries(layout).filter(([, key]) => key)) {
+      if (!ores.has(key)) ores.set(key, []);
+      ores.get(key).push(snapshot.matrix.find(character => character.ci === Number(ci)).name);
+    }
+    events.push({ hours, text: 'Mine ' + [...ores].map(([key, names]) =>
+      esc(snapshot.resources.find(ore => ore.key === key).name) + ': ' + names.map(esc).join(', ')).join('; '),
+      value: time(duration) });
+  };
+  for (const row of rows) {
+    if (row.waitHours > 0) farmRow(row.assignments, row.hours - row.waitHours, row.waitHours);
+    row.rankUps.forEach(rankRow);
+    events.push({ hours: row.hours, text: esc(row.name) + ' &rarr; Lv ' + row.toLevel
+      + '<br><span class="muted">Shared rate ' + exact(row.expRate, ' EXP/h') + '</span>',
+      value: exact(row.cost) + ' ' + esc(snapshot.resources.find(ore => ore.key === row.material).name),
+      cost: row.cost, level: row.toLevel, upgrade: row.muncher + '-' + row.upgrade, material: row.material });
+  }
+  if (details.hasAttribute('data-plan-tail')) {
+    farmRow(plan.tail.assignments, plan.tail.startHours, plan.tail.hours);
+    plan.tail.rankUps.forEach(rankRow);
+  }
+  body.innerHTML = events.length ? `<div class="table-wrap" tabindex="0" role="region" aria-label="Exact farming, rank and purchase events"><table><thead><tr><th>At</th><th>Event</th><th>Cost / duration</th></tr></thead>
+    <tbody>${events.map(row => `<tr data-event-hours="${row.hours}"${row.cost != null
+      ? ` data-purchase-cost="${row.cost}" data-level="${row.level}" data-upgrade="${row.upgrade}" data-material="${row.material}"` : ''}><td>${time(row.hours)}</td><td>${row.text}</td><td>${row.value}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="muted">No further rank-ups.</p>';
+}, true);
 $('upgrades').addEventListener('toggle', event => {
   const details = event.target;
   if (details.matches('[data-projection-table]') && details.isConnected) {
@@ -438,14 +503,14 @@ $('matrix').addEventListener('click', event => {
   $('assignments').querySelector(`[data-assignment="${button.dataset.ci}"]`).value = button.dataset.selectOre;
   updateSelection(); changed();
 });
-for (const id of ['horizon', 'depth', 'goal', 'farming']) $(id).addEventListener('change', () => {
+for (const id of ['horizon', 'goal', 'farming']) $(id).addEventListener('change', () => {
   if (active === 'plan') cancel('Planner settings changed.'); clearPlan();
 });
 $('plan').addEventListener('click', () => {
   if (!snapshot?.input) return;
   clearPlan();
   run('plan', { snapshot, rawSave: snapshotRaw, assignments, options: { hours: $('horizon').value,
-    depth: $('depth').value, goal: $('goal').value, farming: $('farming').value } });
+    goal: $('goal').value, farming: $('farming').value } });
 });
 for (const id of ['level-character', 'level-hours', 'level-target']) $(id).addEventListener('change', () => {
   if (active === 'leveling') cancel('Leveling settings changed.');

@@ -81,7 +81,7 @@ export function coveProgressionMeasurement(plan, state, records) {
 
 function _focusFactor(state, i) {
   const color = i < 6 ? 0 : 1;
-  return state.focuses[color] === i % 6 + 1 ? Math.max(1, state.levels[color ? 16 : 9] * upgPerLvVal(color ? 16 : 9)) : 1;
+  return state.focuses[color] === i % 6 + 1 ? 1 + Math.max(0, state.levels[color ? 16 : 9] * upgPerLvVal(color ? 16 : 9) / 100) : 1;
 }
 
 function _focusChoices(state, color) {

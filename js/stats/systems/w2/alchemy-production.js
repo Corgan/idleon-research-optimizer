@@ -71,6 +71,7 @@ export function krukDailyBubbleLevels(S, charIdx = 0) {
   const floor = _savedNumber(S.stateR7Available ? S.stateR7?.[4] : null, 'Saved Minehead floor');
   const zenith = Math.floor(zenithMarketPerLevel(4) * (Number(S.spelunkData?.[45]?.[4]) || 0));
   return Math.floor(mineheadBonusQTY(15, floor)
+    + 10 * (Number(optionsListData[464]) > 2 ? 1 : 0)
     + (20 + (computeStampBonusOfTypeX('krukd', S) + (legendPTSbonus(5, S) + zenith)))
       * (1 + computeMeritocBonusz(3, S, charIdx) / 100)
       * (1 + .5 * eventShopOwned(31, S.eventShopStr))

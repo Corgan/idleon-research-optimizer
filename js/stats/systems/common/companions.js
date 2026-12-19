@@ -11,7 +11,8 @@ export function companions(idx, saveData) {
 
 export function petBonusTokensOwned(saveData) {
   var options = saveData && saveData.olaData || [];
-  return Math.min(1, Number(options[605]) || 0) + Math.min(1, Number(options[615]) || 0);
+  return Math.round(Math.min(1, Number(options[605]) || 0)
+    + (Math.min(1, Number(options[615]) || 0) + Math.min(1, Number(options[674]) || 0)));
 }
 
 export var companion = {

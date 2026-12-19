@@ -269,6 +269,7 @@ export default createDescriptor({
     egl5 *= (1 + arcaneMapMulti1 / 100) * (1 + bigFish4 / 100)
       * (1 + dancingCoralVal / 100) * coralKidPow
       * (1 + cardSet12 / 100) * (1 + bubbaRoG6 / 100) * (1 + rog15 / 100)
+      * (1 + safe(computeStampBonusOfTypeX, 'classxp', s) / 100)
       * (1 + 5 * _cloudBonus(70, s.weeklyBossData) / 100)
       * (1 + fountainBonTOT(s.holesData && s.holesData[31] || [], s.holesData && s.holesData[32] || [], 0, 16) / 100)
       * (1 + (Number(safe(statueBonus, s, 3)) || 0) / 100);
@@ -282,6 +283,7 @@ export default createDescriptor({
 
     // ======= STAGE 6: ExpGainLUK6 (additive pool) =======
     var cardSpringEvent1 = 2 * safe(cardLv, 'springEvent1', s);
+    var cardXmasEvent5 = 2 * safe(cardLv, 'xmasEvent5', s);
     var comp3 = rval(companion, 3, ctx);
     var comp50add = rval(companion, 50, ctx);
     var shimmerOla179 = Number(optionsListData[179]) || 0;
@@ -298,17 +300,16 @@ export default createDescriptor({
     var ironSet = safe(getSetBonus, 'IRON_SET', ci);
     var exotic50 = safe(computeExoticBonus, 50, s);
     var ola421 = Number(optionsListData[421]) || 0;
-    var stampClassXP = safe(computeStampBonusOfTypeX, 'classxp', s);
     var friendStatz1 = 0; // FriendBonusStatz(1)
     try { friendStatz1 = rval(friend, 1, ctx); } catch(e) {}
     var comp47 = rval(companion, 47, ctx);
     var comp111 = rval(companion, 111, ctx);
     var bb8 = computeButtonBonus(8, s);
 
-    var egl6 = cardSpringEvent1 + comp3 + comp50add
+    var egl6 = cardSpringEvent1 + cardXmasEvent5 + comp3 + comp50add
       + shimmerOla179 * shimmerBonus + gfoodClassEXP + owlBonus0 + voting15
       + monumentROG16 + egl4 + ironSet + exotic50 + ola421
-      + stampClassXP + friendStatz1 + comp47 + comp111 + bb8 + comp128;
+      + friendStatz1 + comp47 + comp111 + bb8 + comp128;
 
     // ======= FINAL: MonsterEXP combine =======
     // WorkbenchStuff × (1+EGL3/100) × EGL5 × (1+EtcBonuses("78")/100)
@@ -406,7 +407,7 @@ export default createDescriptor({
     if (arcade12 > 0) addCh.push({ name: label('Arcade', 12), val: arcade12, fmt: 'raw' });
     if (shinyBonus1 > 0) addCh.push({ name: label('Breeding', 1), val: shinyBonus1, fmt: 'raw' });
     if (talent55 > 0) addCh.push({ name: label('Talent', 55), val: talent55, fmt: 'raw' });
-    if (egl6 > 0) addCh.push({ name: 'Cards, Companions, Golden Food, and Stamps', val: egl6, fmt: 'raw' });
+    if (egl6 > 0) addCh.push({ name: 'Cards, Companions, and Golden Food', val: egl6, fmt: 'raw' });
 
     children.push({ name: 'Base + Additive Pool', val: lukContrib + additivePool / 100 + 1, fmt: 'x',
       children: [lukPart].concat(addCh) });

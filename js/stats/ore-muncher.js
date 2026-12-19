@@ -10,10 +10,12 @@ import { gatheringInputs, gatheringOutcome } from './systems/common/gathering.js
 import { createStatContext } from './stat-context.js';
 import { companionBonusForSave } from './data/common/companions.js';
 import { arcadeBonus } from './systems/w2/arcade.js';
+import { gridBonusFinal } from './defs/helpers.js';
+import { eventShopOwned } from '../game-helpers.js';
 import { computePrayerReal } from './systems/w3/prayer.js';
 import { glimboRawValue as rawValue, glimboAcquisitionNumber as number,
   glimboStorageSlots } from './systems/w7/glimbo-acquisition.js?v=glimbo-acquisition-2';
-import { oreMuncherInputs, oreMuncherExpRate } from './systems/common/ore-muncher.js?v=ore-leveling-1';
+import { oreMuncherInputs, oreMuncherExpRate } from './systems/common/ore-muncher.js?v=ore-events-1';
 
 export function oreMuncherResources() {
   const resources = gatheringResources();
@@ -54,7 +56,8 @@ export function evaluateOreMuncher(raw, onProgress = () => {}) {
   try {
     number(rawValue(raw, 'ArcadeUpg', [76]), 'Saved Arcade Muncher upgrade');
     input = oreMuncherInputs(saveData, { companion: companionBonusForSave(179, saveData),
-      arcade: arcadeBonus(76, saveData).val });
+      arcade: arcadeBonus(76, saveData).val, grid: gridBonusFinal(saveData, 210),
+      event70: eventShopOwned(70, saveData.cachedEventShopStr) });
     oreMuncherExpRate(input);
   } catch (error) { inputError = error.message; }
   const partial = !saveData.companionDataAvailable || !saveData.activeVoteDataAvailable;

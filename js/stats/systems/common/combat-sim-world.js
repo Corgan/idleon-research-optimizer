@@ -77,7 +77,6 @@ function _unmodelled(sim, key, detail) {
 // combat-sim-inputs.js (respawnRescale, monsterHpRescale). Crystal spawning
 // later overwrites the Crystal def in place, as the source does.
 // ---------------------------------------------------------------------------
-const RESPAWN_BASE_ALIAS = { caveC: 'caveD' };
 export function getDef(sim, type) {
   const defs = sim.scene.defs;
   if (defs[type]) return defs[type];
@@ -91,9 +90,7 @@ export function getDef(sim, type) {
     d.RespawnTime = Number(ratResp) || 0; // src 74353: fm_rat RespawnTime = RoyalG("RatResp")
   } else if (pctMap && typeof pctMap === 'object') {
     const pct = pctMap[type];
-    // src 74353 caveD branch writes caveC: its value derives from caveD's base.
-    const alias = RESPAWN_BASE_ALIAS[type];
-    const raw = Number((alias && pct != null ? MONSTERS[alias] : base)?.RespawnTime) || 0;
+    const raw = Number(base.RespawnTime) || 0;
     d.RespawnTime = pct == null ? raw : raw / (1 + pct / 100);
   } else {
     d.RespawnTime = (Number(base.RespawnTime) || 0) * (Number(sim.inputs.values.respawnRescale) || 1);

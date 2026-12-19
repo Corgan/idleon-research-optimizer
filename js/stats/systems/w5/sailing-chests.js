@@ -842,10 +842,10 @@ export function sailingChestArtifactOutcome(saveData, options) {
 
 export function maxChestSlots(saveData, activeCharIdx) {
   var gem = _num(saveData.gemItemsData && saveData.gemItemsData[129]);
-  var artifact = Math.min(4, computeArtifactBonus(19, activeCharIdx || 0, { saveData: saveData }));
+  var artifact = Math.min(12, computeArtifactBonus(19, activeCharIdx || 0, { saveData: saveData }));
   var task = _num(saveData.tasksGlobalData && saveData.tasksGlobalData[2]
     && saveData.tasksGlobalData[2][4] && saveData.tasksGlobalData[2][4][2]);
-  return Math.min(34, Math.round(5 + gem + artifact + task
+  return Math.min(99, Math.round(5 + gem + artifact + task
     + achieveStatus(287, saveData) + achieveStatus(290, saveData)));
 }
 

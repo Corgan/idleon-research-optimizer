@@ -26,7 +26,7 @@ th{color:var(--text2);background:var(--bg2)}td.num,th.num{text-align:right;font-
 .matrix .best button{color:var(--gold)!important}.matrix .assigned button,.ore-grid button[aria-pressed=true]{border-color:var(--cyan)!important;background:#164566!important}
 .mobile-rates{display:none}.ore-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.ore-grid button{display:grid;text-align:left;gap:3px;white-space:normal}
 .status{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}.status progress{width:200px;max-width:100%;accent-color:var(--accent)}
-details{margin-top:12px}summary{cursor:pointer;color:var(--cyan);padding:6px 0}details p{margin:6px 0}.plan-steps{padding-left:24px}.plan-steps li{padding:9px 6px;border-bottom:1px solid #33415b}
+details{margin-top:12px}summary{cursor:pointer;color:var(--cyan);padding:6px 0}details p{margin:6px 0}.plan-steps{padding-left:24px}.plan-steps li{border-bottom:1px solid #33415b}
 .exact{border-bottom:1px dotted #75869e;cursor:help;overflow-wrap:anywhere}
 .section-heading{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}.section-heading h2{margin:0}
 .team-setup{margin:0 0 14px}.team-setup summary{font-weight:600}.team-setup .cards{margin-top:10px}
@@ -39,7 +39,14 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--cyan);padding:6px 0}d
 .matrix .muncher-heading{text-align:center;color:var(--cyan);position:static}.matrix thead tr:first-child th:first-child{vertical-align:middle}
 .ore-pair{border:1px solid #435574;border-radius:5px;margin:8px 0;padding:6px;min-width:0}.ore-pair legend{font-size:.85rem;color:var(--text2);padding:0 5px}
 .planner-settings{margin:12px 0}.planner-settings .toolbar{padding:8px 0}.plan-summary{margin:18px 0}
-.plan-steps li{padding:12px 8px}.plan-step{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}.plan-step strong{color:var(--cyan)}.plan-step-meta{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:6px;color:var(--text2)}
+.plan-steps li{padding:8px 4px}.plan-step-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;margin-top:4px;color:var(--text2);font-size:.85rem}
+.plan-group{margin:0}.plan-group>summary{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(110px,auto);align-items:center;gap:8px;padding:4px 0}
+.plan-group>summary::before{content:'+';grid-column:1;grid-row:1;align-self:start;color:var(--cyan)}.plan-group[open]>summary::before{content:'-'}
+.plan-timing{grid-column:1;grid-row:1;padding-left:17px;font-size:.85rem;color:var(--text2);font-variant-numeric:tabular-nums}
+.plan-upgrade{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;color:var(--text)}.plan-upgrade strong{color:var(--cyan)}
+.plan-cost{text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}.plan-chip{padding:2px 6px;border-radius:4px;background:#22344e}.plan-rank{color:var(--purple);background:#302741}
+.plan-group .table-wrap{margin:8px 0}.plan-group table{min-width:520px}.plan-tail{margin:14px 0;padding:10px;border-left:2px solid var(--purple);background:#1c2942}.plan-tail details{margin-top:4px}.plan-tail table{min-width:400px}
+@media(max-width:700px){.plan-group>summary{grid-template-columns:minmax(0,1fr) auto}.plan-timing{grid-column:1/-1}.plan-upgrade{grid-column:1;grid-row:2}.plan-cost{grid-column:2;grid-row:2;font-size:.85rem}.plan-steps{padding-left:20px}}
 #main-content .projection-link{border:0;border-bottom:1px dotted var(--cyan);border-radius:0;background:transparent;color:var(--cyan);padding:3px 0;text-align:left;white-space:normal}
 .projection-link .exact{border:0;cursor:inherit}.progression{min-width:0;padding:8px 0;position:relative}.progression figure{margin:4px 0 10px}
 .progression svg{display:block;width:100%;height:auto}.progression svg text{fill:var(--text2);font-size:11px}.progression svg .projection-time-axis{fill:var(--purple)}
@@ -107,8 +114,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--cyan);padding:6px 0}d
       <label>Farming horizon (hours)<input id="horizon" type="number" min="0" max="8760" step="any" value="168"></label>
       <button id="plan" class="primary" disabled>Find purchase order</button>
     </div>
-    <details class="planner-settings"><summary>Search settings &amp; assumptions</summary>
-    <div class="toolbar"><label>Maximum purchases<input id="depth" type="number" min="1" max="64" step="1" value="24"></label></div>
+    <details class="planner-settings"><summary>Assumptions</summary>
     <p class="muted">Storage funding. Farming raises Muncher ranks and reduces later costs. Estimates assume regular claims before Prayer caps, rank settlement before purchases, and retained ore deposited into storage; claim rounding, pending AFK time, travel and native stack debits are excluded.</p></details>
     <div id="plan-result"></div>
   </section>
@@ -124,6 +130,6 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--cyan);padding:6px 0}d
   </section>
 </main>
 <div id="ore-tooltip" role="tooltip" hidden></div>
-<script type="module" src="./js/ui/ore-muncher.js?v=ore-leveling-1"></script>
+<script type="module" src="./js/ui/ore-muncher.js?v=ore-events-1"></script>
 </body>
 </html>

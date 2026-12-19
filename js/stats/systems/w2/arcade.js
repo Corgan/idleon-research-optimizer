@@ -8,6 +8,11 @@ import { companionBonusForSave } from '../../data/common/companions.js';
 import { formulaEvalDetail } from '../../../formula-details.js';
 import { formulaInput, formulaOperation } from '../../formula-tree.js';
 
+function _maxedMultiplier(level, saveData) {
+  const guppy = companionBonusForSave(178, saveData);
+  return level === 101 ? 2 : level === 102 ? guppy >= 1 ? Math.min(10, 6 + guppy) : 6 : 1;
+}
+
 export function arcadeBonus(idx, saveData, options) {
   var params = arcadeShopParams(idx);
   if (!params) return treeResult(0);
@@ -21,14 +26,15 @@ export function arcadeBonus(idx, saveData, options) {
   }
   var type = params[0], base = params[1], denom = params[2];
   var raw = type === 'add' ? (denom !== 0 ? ((base + denom) / denom + 0.5 * (lv - 1)) / (base / denom) * lv * base : base * lv) : base * lv / (lv + denom);
-  var maxedM = lv === 101 ? 2 : lv === 102 ? 6 : 1;
+  var maxedM = _maxedMultiplier(lv, saveData);
   var comp27M = companionBonusForSave(27, saveData) === 1 ? 2 : 1;
   var val = maxedM * comp27M * raw;
   if (options?.formulaDetails) {
     const level = formulaInput('Purchased level', lv, 'ArcadeUpg[' + idx + ']');
     const cap = {
       name: 'Level cap multiplier', val: maxedM, kind: 'formula', formulaTerm: true,
-      formula: 'level === 101 ? 2 : level === 102 ? 6 : 1', children: [level],
+      formula: 'level === 101 ? 2 : level === 102 ? (Guppy >= 1 ? min(10, 6 + Guppy) : 6) : 1',
+      children: [level, formulaInput(label('Companion', 178), companionBonusForSave(178, saveData))],
     };
     const companion = {
       name: label('Companion', 27), val: comp27M, kind: 'formula', formulaTerm: true,
@@ -61,7 +67,7 @@ export var arcade = {
     if (lv <= 0) return node(label('Arcade', id), 0, null, { note: 'arcade ' + id });
     var result = arcadeBonus(id, saveData);
     var val = Number(result) || 0;
-    var maxedM = lv === 101 ? 2 : lv === 102 ? 6 : 1;
+    var maxedM = _maxedMultiplier(lv, saveData);
     var comp27M = companionBonusForSave(27, saveData) === 1 ? 2 : 1;
     return node(label('Arcade', id), val, [
       node('Level', lv, null, { fmt: 'raw' }),

@@ -167,7 +167,7 @@ export default createDescriptor({
     var petArena5 = safe(computePetArenaBonus, 5);
     var petArena14 = safe(computePetArenaBonus, 14);
     var statue19 = safe(computeStatueBonusGiven, 19, ci, ctx.saveData);
-    var g17sum = 0.5 * petArena5 + friend5 + petArena14 + statue19 / 100;
+    var g17sum = 0.5 * petArena5 + friend5 / 100 + petArena14 + statue19 / 100;
     var g17 = 1 + g17sum;
 
     // ===== GROUP 18: Mainframe(9) + Vault x Killz =====
@@ -335,7 +335,7 @@ export default createDescriptor({
 
     // G17: PetArena + Friend + Statue
     var g17ch = [];
-    if (friend5 > 0) g17ch.push({ name: 'Friend Bonus: Monster Cash', val: friend5, fmt: 'raw' });
+    if (friend5 > 0) g17ch.push({ name: 'Friend Bonus: Monster Cash', val: friend5 / 100, fmt: 'raw' });
     if (petArena5 > 0) g17ch.push({ name: 'Pet Arena: Cash I', val: 0.5 * petArena5, fmt: 'raw' });
     if (petArena14 > 0) g17ch.push({ name: 'Pet Arena: Cash II', val: petArena14, fmt: 'raw' });
     if (statue19 > 0) g17ch.push({ name: label('Statue', 19), val: statue19 / 100,

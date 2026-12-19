@@ -2,6 +2,7 @@
 // Normal-mode SkillStats efficiency dispatch plus Spelunking's separate formula.
 
 import { getLOG } from '../../formulas.js';
+import { eventShopOwned } from '../../game-helpers.js';
 import { cardLv } from '../systems/common/cards.js';
 import { arcade } from '../systems/w2/arcade.js';
 import {
@@ -362,6 +363,7 @@ function _mining(charIdx, ctx, shared) {
     * (1 + rval(etcBonus, '112', ctx) / 100)
     * (1 + 0.5 * cardLv('Ore3', saveData))
     * (1 + rval(arcade, 75, ctx) / 100)
+    * Math.max(1, 1 + eventShopOwned(68, saveData.cachedEventShopStr))
     * (1 + 0.75 * cardLv('Ore6', saveData))
     * (1 + cardLv('Ore7', saveData))
     * (1 + 1.5 * cardLv('Ore11', saveData))

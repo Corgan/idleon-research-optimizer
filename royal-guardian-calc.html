@@ -3013,7 +3013,7 @@
           return { breakdown: { available: true }, tree: { label: `${bar.name} EXP per contributor`, val: bar.baseRate, fmt: "rate", children: [
             { label: "Orblet EXP multiplier", val: 1 + value.orblet.bonus / 100, fmt: "x", children: effectDetailChildren(value.orblet) },
             { label: "Purity Shop bonus", val: bar.purityShopActive ? value.shop65 : 0, fmt: "%" },
-            { label: "Selected-bar Shop bonus", val: bar.selectedShopActive ? value.shop77 : 0, fmt: "%" },
+            { label: "Selected-bar Armory bonus", val: bar.selectedArmoryActive ? value.armory77.bonus : 0, fmt: "%" },
             { label: `${bar.contributor} effect`, val: R.globalUnitBreakdowns(S).rules.find(unit => unit.id === bar.unit)?.stats[0]?.value || 0, fmt: "%" },
           ] } };
         }
