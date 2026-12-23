@@ -21,7 +21,7 @@ import {
   simulateJellyTrialBlock,
   simulateJellyPolicyGroup,
   mergeJellyTrialBlocks,
-} from '../stats/systems/w7/jelly-operator.js';
+} from '../stats/systems/w7/jelly-operator.js?v=zero-clear-damage-1';
 
 const operations = {
   certify: message => enumerateJellyLayoutsExact(message.saveData, message.options),

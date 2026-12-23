@@ -11,8 +11,14 @@ import { numCharacters, klaData } from '../../../save/data.js';
 import { DeathNoteMobs, MapAFKtarget, MapDetails, NinjaInfo } from '../../data/game/customlists.js';
 
 // ========== CONSTANTS ==========
-export function fountainScenario(saveData, { reindeerPlus = false, omega = false } = {}) {
+export function fountainScenario(saveData, { reindeerPlus = false, omega = false, guppyPlus = false } = {}) {
   var scenario = { ...saveData };
+  if (guppyPlus) {
+    scenario.companionIds = new Set(saveData.companionIds);
+    scenario.enhancedCompanionIds = new Set(saveData.enhancedCompanionIds);
+    scenario.companionIds.add(178);
+    scenario.enhancedCompanionIds.add(178);
+  }
   if (omega) {
     scenario.arcadeUpgData = (saveData.arcadeUpgData || []).slice();
     scenario.arcadeUpgData[68] = 102;
@@ -272,6 +278,49 @@ export function marbleCost(w, u, mLv) {
 var _NO_MARBLE = { '0_8': 1, '0_10': 1, '0_11': 1, '1_8': 1, '1_10': 1 };
 export function canMarble(w, u) { return !_NO_MARBLE[w + '_' + u]; }
 
+export function marbleAccounting(saveData) {
+  function validNumber(value) {
+    return (typeof value === 'number' || (typeof value === 'string' && value.trim() !== ''))
+      && Number.isFinite(Number(value)) && Number(value) >= 0;
+  }
+  var balance = saveData.holesData?.[11]?.[81];
+  var current = validNumber(balance) ? Number(balance) : null;
+  var currentReason = current === null ? 'Missing or invalid saved marble balance.' : '';
+  var raw = saveData.holesData?.[32];
+  var spent = 0, spentReason = '';
+  for (var w = 0; w < Math.max(WATERS_IMPLEMENTED, raw?.length || 0) && !spentReason; w++) {
+    for (var u = 0; u < 20; u++) {
+      var value = raw?.[w]?.[u];
+      if (!validNumber(value) || !Number.isSafeInteger(Number(value))) {
+        spentReason = 'Missing or invalid marble level for water ' + (w + 1) + ', upgrade ' + (u + 1) + '.';
+        break;
+      }
+      var level = Number(value);
+      if (level > 0 && (w >= WATERS_IMPLEMENTED || !canMarble(w, u))) {
+        spentReason = 'Unsupported saved marble upgrade for water ' + (w + 1) + ', upgrade ' + (u + 1) + '.';
+        break;
+      }
+      if (level > 0 && !Number.isFinite(marbleCost(w, u, level - 1))) {
+        spentReason = 'Reconstructed marble spending exceeds the numeric range.';
+        break;
+      }
+      for (var lv = 0; lv < level; lv++) spent += marbleCost(w, u, lv);
+      if (!Number.isFinite(spent)) {
+        spentReason = 'Reconstructed marble spending exceeds the numeric range.';
+        break;
+      }
+    }
+  }
+  if (spentReason) spent = null;
+  var total = current !== null && spent !== null ? current + spent : null;
+  var totalReason = currentReason || spentReason;
+  if (total !== null && !Number.isFinite(total)) {
+    total = null;
+    totalReason = 'Reconstructed marble total exceeds the numeric range.';
+  }
+  return { current, spent, total, currentReason, spentReason, totalReason };
+}
+
 export function upgUnlocked(uLvs, w, u) {
   var prereqIdx = UPG_DATA[w][u][1];
   if (prereqIdx === -1) return true;
@@ -418,6 +467,12 @@ export function barSpeed(saveData, uLvs, mLvs) {
 
 export function barFillTime(saveData, uLvs, mLvs) {
   return BAR_FILL_TIMES[0] / barSpeed(saveData, uLvs, mLvs);
+}
+
+// Keep nominal fill times separate from the one-coin-per-200-ms drain limit.
+export function effectiveCoinFillTime(saveData, uLvs, mLvs, active = true) {
+  var nominal = barFillTime(saveData, uLvs, mLvs);
+  return Math.max(0.2, active ? nominal / activeSpeedMulti(uLvs, mLvs) : nominal);
 }
 
 export function marbleBarFillTime() {
@@ -707,7 +762,7 @@ export function duckBarUnlocked(uLvs, mLvs) {
 export function optimalStacksPerHr(saveData, uLvs, mLvs) {
   var _rc = royalChance(uLvs, mLvs);
   var _ms = maxStackSize(saveData, uLvs, mLvs);
-  var _fph = 3600 * activeSpeedMulti(uLvs, mLvs) / barFillTime(saveData, uLvs, mLvs);
+  var _fph = 3600 / effectiveCoinFillTime(saveData, uLvs, mLvs);
   if (_rc <= 0) return _fph / _ms;
   var _rdf = 1 - Math.pow(1 - _rc, _ms);
   var _wf = _rdf < 1 ? (1 - _rdf) / _rc : 0;
@@ -813,7 +868,7 @@ export function baseCurrencyPerHr(saveData, uLvs, mLvs) {
   var rdf = rc > 0 ? 1 - Math.pow(1 - rc, ms) : 0;
   var wf = rc > 0 && rdf < 1 ? (1 - rdf) / rc : 0;
   var fps = ms + wf;
-  var fph = 3600 * activeSpeedMulti(uLvs, mLvs) / barFillTime(saveData, uLvs, mLvs);
+  var fph = 3600 / effectiveCoinFillTime(saveData, uLvs, mLvs);
   var cam = currencyAllMulti(saveData, uLvs, mLvs);
   var dm = desireMulti(uLvs, mLvs);
   return (fph / fps) * ms * cam * dm * rm * fsm;

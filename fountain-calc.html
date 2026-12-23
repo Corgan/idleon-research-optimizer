@@ -34,6 +34,14 @@ h1 span { color: var(--accent); }
 .card-grid.cols-3 { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .card-grid.cols-4 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .card-grid.cols-5 { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.card-grid.fountain-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fountain-summary .card { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .card-grid.fountain-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 440px) {
+  .card-grid.fountain-summary { grid-template-columns: minmax(0, 1fr); }
+}
 .card { background: var(--bg3); border-radius: 8px; padding: 10px 12px; border: 1px solid #444; }
 .card .card-title { font-weight: 700; font-size: .85em; color: var(--cyan); margin-bottom: 2px; }
 .card .card-val { font-weight: 700; font-size: 1.5em; color: var(--gold); }
@@ -141,7 +149,7 @@ h1 span { color: var(--accent); }
 </head>
 <body>
 
-<div id="js-tip"></div>
+<div id="js-tip" role="tooltip"></div>
 
 <h1 style="display:flex;align-items:baseline;"><a href="index.html" style="font-size:.55em;font-weight:400;color:var(--text2);text-decoration:none;margin-right:12px;" title="Home">Home</a><span style="flex:1;">&#x26F2; <span>Idleon</span> Fountain Calculator</span> <a href="https://github.com/Corgan/idleon-research-optimizer" target="_blank" rel="noopener" style="font-size:.45em;font-weight:400;color:var(--text2);text-decoration:none;" title="GitHub">GitHub</a></h1>
 
@@ -157,10 +165,10 @@ h1 span { color: var(--accent); }
 import { saveData as importedSaveData } from './js/state.js';
 import { initSaveLoader } from './js/ui/save-loader.js';
 import { fmtVal } from './js/renderers/format.js';
-import * as F from './js/stats/systems/w5/fountain.js?v=fountain-scenario-1';
+import * as F from './js/stats/systems/w5/fountain.js?v=fountain-marble-1';
 
 var saveData = importedSaveData;
-var _scenario = { reindeerPlus: false, omega: false };
+var _scenario = { reindeerPlus: false, omega: false, guppyPlus: false };
 
 function _refreshScenario() {
   if (_simWorker) { _simWorker.terminate(); _simWorker = null; }
@@ -277,21 +285,39 @@ initSaveLoader({
 // ========== TOOLTIP ==========
 (function() {
   var tip = document.getElementById('js-tip');
+  function show(el, x, y) {
+    tip.textContent = el.getAttribute('data-tip');
+    tip.style.display = 'block';
+    position(x, y);
+  }
+  function position(x, y) {
+    var rect = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(x + 14, window.innerWidth - rect.width - 8)) + 'px';
+    tip.style.top = Math.max(8, Math.min(y + 14, window.innerHeight - rect.height - 8)) + 'px';
+  }
   document.addEventListener('mouseover', function(e) {
     var el = e.target.closest('[data-tip]');
     if (!el) { tip.style.display = 'none'; return; }
-    tip.textContent = el.getAttribute('data-tip');
-    tip.style.display = 'block';
+    show(el, e.clientX, e.clientY);
   });
   document.addEventListener('mousemove', function(e) {
     if (tip.style.display === 'none') return;
-    var x = e.clientX + 14, y = e.clientY + 14;
-    if (x + 360 > window.innerWidth) x = e.clientX - 370;
-    if (y + 120 > window.innerHeight) y = e.clientY - 120;
-    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    position(e.clientX, e.clientY);
   });
   document.addEventListener('mouseout', function(e) {
     if (e.target.closest('[data-tip]')) tip.style.display = 'none';
+  });
+  document.addEventListener('focusin', function(e) {
+    var el = e.target.closest('[data-tip]');
+    if (!el) return;
+    var rect = el.getBoundingClientRect();
+    show(el, rect.left, rect.bottom);
+  });
+  document.addEventListener('focusout', function(e) {
+    if (e.target.closest('[data-tip]')) tip.style.display = 'none';
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') tip.style.display = 'none';
   });
 })();
 
@@ -899,7 +925,7 @@ function _renderAll() {
 
   var goals = [
     ['currency', 'Total Currency Value'],
-    ['fill', 'Fill Speed'],
+    ['fill', 'Fill Speed (uncapped)'],
     ['bronze', 'Bronze Coins'],
     ['silver', 'Silver Coins'],
     ['golden', 'Golden Coins'],
@@ -920,6 +946,7 @@ function _renderAll() {
   html += '<div class="section"><h2>Theoretical bonuses</h2>';
   html += '<div style="display:flex;flex-wrap:wrap;gap:8px 20px;">';
   html += '<label style="display:inline-flex;align-items:center;gap:8px;min-height:38px;"><input type="checkbox" id="scenario-reindeer"' + (_scenario.reindeerPlus ? ' checked' : '') + '> Reindeer+</label>';
+  html += '<label style="display:inline-flex;align-items:center;gap:8px;min-height:38px;"><input type="checkbox" id="scenario-guppy"' + (_scenario.guppyPlus ? ' checked' : '') + '> Guppy+</label>';
   html += '<label style="display:inline-flex;align-items:center;gap:8px;min-height:38px;"><input type="checkbox" id="scenario-omega"' + (_scenario.omega ? ' checked' : '') + '> Omega Arcade Fountain speed</label></div>';
   html += '</div>';
   html += '<div class="tabs">';
@@ -934,14 +961,22 @@ function _renderAll() {
   // ===== OVERVIEW TAB =====
   html += '<div id="tab-overview" class="tab-content active">';
   html += '<div class="section"><h2>Fountain Overview</h2>';
-  html += '<div class="card-grid cols-4">';
+  html += '<div class="card-grid fountain-summary">';
   var fLvType = F.fountLvCurrencyType(fLv);
   html += _card('Fountain Level', fLv, 'Next: ' + fmtCost(F.opalCost(fLv), fLvType));
   html += _card('Waters Unlocked', F.watersOwned(uLvs, mLvs) + ' / ' + F.WATERS_IMPLEMENTED, '');
   var spaces = F.spacesOwned(uLvs, mLvs);
   var stacks = F.maxStackSize(saveData, uLvs, mLvs);
   html += _card('Max Coins', fmtNum(spaces * stacks), spaces + ' spaces \u00d7 ' + Math.floor(stacks) + ' stack');
-  html += _card('Marble', fmtNum(F.marbleCurrency(saveData)), F.marbleBarUnlocked(uLvs, mLvs) ? 'Per fill: ' + fmtNum(F.marblePerFill(saveData, uLvs, mLvs)) : 'Marble Filling is locked');
+  var marbleAccount = F.marbleAccounting(saveData);
+  html += _marbleAccountCard('current', 'Current marble', marbleAccount.current,
+    F.marbleBarUnlocked(uLvs, mLvs) ? 'Per fill: ' + fmtNum(F.marblePerFill(saveData, uLvs, mLvs)) : 'Marble Filling is locked',
+    marbleAccount.currentReason || 'Saved unspent marble balance.');
+  var marbleEstimate = 'Reconstructed from saved marble upgrade levels, summing each purchase at current prices. Historical price changes, free levels, refunds and other sources or sinks are not verified; this is not a recorded lifetime counter.';
+  html += _marbleAccountCard('spent', 'Marble spent', marbleAccount.spent, 'Upgrade spending',
+    marbleAccount.spentReason || marbleEstimate);
+  html += _marbleAccountCard('total', 'Total marble collected', marbleAccount.total, 'Current + spent',
+    marbleAccount.totalReason || marbleEstimate);
   html += '</div>';
 
   // Fill time and speed
@@ -949,9 +984,12 @@ function _renderAll() {
   var marbleFillSec = F.marbleBarFillTime();
   var activeMul = F.activeSpeedMulti(uLvs, mLvs);
   var activeDisplay = F.activeSpeedMultiDisplay(uLvs, mLvs);
+  var effectiveFillSec = F.effectiveCoinFillTime(saveData, uLvs, mLvs);
+  var effectiveAfkFillSec = F.effectiveCoinFillTime(saveData, uLvs, mLvs, false);
   html += '<div class="card-grid cols-5" style="margin-top:10px">';
   var _coinFillTip = 'Active fill = AFK base (1x) + Water Bender (' + activeDisplay.toFixed(2) + 'x) = ' + activeMul.toFixed(2) + 'x total.\nThe game runs both AFK accumulation and active fill simultaneously,\nso the real speed is 1 + the Water Bender active-speed multiplier.\nAFK base adds ' + fmtTimeFull(fillSec / activeDisplay - fillSec / activeMul) + ' per fill vs tooltip-only speed.';
-  html += _card('Coin Fill', fmtTimeFull(fillSec / activeMul), 'AFK: ' + fmtTimeFull(fillSec) + ' \u2022 ' + activeMul.toFixed(2) + 'x active (' + activeDisplay.toFixed(2) + 'x + AFK)', _coinFillTip);
+  _coinFillTip += '\nUncapped formula time is shown here and in Fill Speed upgrade reductions. Coin rates, stack times and simulations use at least 200 ms per coin; excess progress does not increase drain throughput.';
+  html += _card('Coin Fill', fmtTimeFull(fillSec / activeMul), 'AFK: ' + fmtTimeFull(fillSec) + ' \u2022 ' + activeMul.toFixed(2) + 'x active (' + activeDisplay.toFixed(2) + 'x + AFK)<br>Effective: ' + fmtTimeFull(effectiveFillSec) + ' (200 ms drain limit)', _coinFillTip);
   if (F.marbleBarUnlocked(uLvs, mLvs)) {
     var _marbleFillTip = 'Marble bar also benefits from the same active speed.\nAFK: ' + fmtTimeFull(marbleFillSec) + ' per fill, Active: ' + fmtTimeFull(marbleFillSec / activeMul) + ' per fill.\n' + fmtNum(F.marblePerFill(saveData, uLvs, mLvs)) + ' marble per fill \u00d7 ' + (3600 / (marbleFillSec / activeMul)).toFixed(1) + ' fills/hr = ' + fmtNum(F.marblePerHr(saveData, uLvs, mLvs)) + ' marble/hr.';
     html += _card('Marble Fill', fmtTimeFull(marbleFillSec / activeMul), 'AFK: ' + fmtTimeFull(marbleFillSec) + ' \u2022 ' + fmtNum(F.marblePerFill(saveData, uLvs, mLvs)) + '/fill', _marbleFillTip);
@@ -965,7 +1003,7 @@ function _renderAll() {
     var rcPct = (rc * 100).toFixed(2);
     html += _card('Royal Chance', fmtOdds(rc), rcPct + '% per fill');
     var _pRoyal = 1 - Math.pow(1 - rc, _ms);
-    var _fillTimeActive = fillSec / activeMul;
+    var _fillTimeActive = effectiveFillSec;
     var _estimatedStacksPerHr = F.optimalStacksPerHr(saveData, uLvs, mLvs);
     var _avgFillsPerRoyal = _estimatedStacksPerHr > 0 ? (3600 / _fillTimeActive) / _estimatedStacksPerHr : Infinity;
     var _royalTimeSec = _estimatedStacksPerHr > 0 ? 3600 / _estimatedStacksPerHr : Infinity;
@@ -1028,8 +1066,8 @@ function _renderAll() {
   html += _card('Marble /hr (Active)', fmtNum(_mActivePerHr), 'AFK: ' + fmtNum(_mAfkPerHr) + '/hr');
 
   // Fills per hour
-  var _activeFillPerHr = 3600 / (fillSec / activeMul);
-  var _afkFillPerHr = 3600 / fillSec;
+  var _activeFillPerHr = 3600 / effectiveFillSec;
+  var _afkFillPerHr = 3600 / effectiveAfkFillSec;
   html += _card('Fills /hr (Active)', _activeFillPerHr.toFixed(1), 'AFK: ' + _afkFillPerHr.toFixed(1) + '/hr');
 
   // Money Back Guarantee / overflow
@@ -1095,7 +1133,7 @@ function _renderAll() {
     var _fullPerHrActive = _typeActiveFillsPerHr * _rwCv * _fullStackMul;
     var _fullPerHrAfk = _typeAfkFillsPerHr * _rwCv * _fullStackMul;
     var _optActive = _estimatedOptActive[_ct];
-    var _optAfk = _optActive / activeMul;
+    var _optAfk = _optActive * (_afkFillPerHr / _activeFillPerHr);
 
     _totalSingleActive += _singlePerHrActive;
     _totalFullActive += _fullPerHrActive;
@@ -1209,13 +1247,13 @@ function _renderAll() {
   }
 
   // Stack fill times
-  var stackFillSec = (fillSec / activeMul) * stacks;
+  var stackFillSec = effectiveFillSec * stacks;
   var allStacksFillSec = stackFillSec * spaces;
   html += '<div class="card-grid cols-4" style="margin-top:10px">';
-  html += _card('Stack Fill', fmtTimeFull(stackFillSec), stacks + ' coins \u00d7 ' + fmtTimeFull(fillSec / activeMul) + '/fill');
+  html += _card('Stack Fill', fmtTimeFull(stackFillSec), stacks + ' coins \u00d7 ' + fmtTimeFull(effectiveFillSec) + '/fill');
   html += _card('All Stacks Fill', fmtTimeFull(allStacksFillSec), spaces + ' spaces \u00d7 ' + fmtTimeFull(stackFillSec) + '/stack');
-  html += _card('AFK Stack Fill', fmtTimeFull(fillSec * stacks), stacks + ' coins \u00d7 ' + fmtTimeFull(fillSec) + '/fill');
-  html += _card('AFK All Fill', fmtTimeFull(fillSec * stacks * spaces), spaces + ' spaces \u00d7 ' + fmtTimeFull(fillSec * stacks) + '/stack');
+  html += _card('AFK Stack Fill', fmtTimeFull(effectiveAfkFillSec * stacks), stacks + ' coins \u00d7 ' + fmtTimeFull(effectiveAfkFillSec) + '/fill');
+  html += _card('AFK All Fill', fmtTimeFull(effectiveAfkFillSec * stacks * spaces), spaces + ' spaces \u00d7 ' + fmtTimeFull(effectiveAfkFillSec * stacks) + '/stack');
   html += '</div>';
 
   // Cross-System Bonuses
@@ -1681,7 +1719,7 @@ function _renderAll() {
 
   el.innerHTML = html;
 
-  [['scenario-reindeer', 'reindeerPlus'], ['scenario-omega', 'omega']].forEach(function(entry) {
+  [['scenario-reindeer', 'reindeerPlus'], ['scenario-omega', 'omega'], ['scenario-guppy', 'guppyPlus']].forEach(function(entry) {
     document.getElementById(entry[0]).addEventListener('change', function() {
       _scenario[entry[1]] = this.checked;
       _refreshScenario();
@@ -2402,7 +2440,7 @@ function _renderSim(uLvs, mLvs, desired) {
   var currencies = [];
   for (var t = 0; t < 9; t++) currencies[t] = F.fountCurrencyAvail(saveData, t);
 
-  var worker = _simWorker = new Worker('./js/fountain-sim-worker.js?v=fountain-scenario-1', { type: 'module' });
+  var worker = _simWorker = new Worker('./js/fountain-sim-worker.js?v=fountain-marble-1', { type: 'module' });
   _simWorker.postMessage({
     saveData: saveData,
     uLvs: uLvs,
@@ -2621,6 +2659,15 @@ function _renderSimResult(el, r) {
 
   html += '</tbody></table>';
   el.innerHTML = html;
+}
+
+function _marbleAccountCard(key, title, value, sub, tip) {
+  var exact = value === null ? 'Unavailable' : String(value);
+  return '<div class="card" data-marble-account="' + key + '" data-value="' + exact
+    + '" tabindex="0" aria-describedby="js-tip" data-tip="' + _escAttr(title + ': ' + exact + '\n' + tip)
+    + '"><div class="card-title">' + title + '</div><div class="card-val">'
+    + (value === null ? 'Unavailable' : fmtNum(value)) + '</div><div class="card-sub">'
+    + _escAttr(value === null ? tip : sub) + '</div></div>';
 }
 
 function _card(title, val, sub, tip) {

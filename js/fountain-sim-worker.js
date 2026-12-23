@@ -7,7 +7,7 @@
  *   { type: 'done', result }            — final result
  *   { type: 'error', message }          — error
  */
-import * as F from './stats/systems/w5/fountain.js?v=fountain-scenario-1';
+import * as F from './stats/systems/w5/fountain.js?v=fountain-marble-1';
 
 if (typeof self !== 'undefined') {
   self.onmessage = function(e) {

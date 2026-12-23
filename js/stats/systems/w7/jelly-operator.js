@@ -2333,7 +2333,7 @@ export function createJellyPolicyCache({ scope = '', entryLimit = 64, byteLimit 
   const stats = { misses: 0, warmStarts: 0 };
   const remember = (key, result) => {
     const [version, geometry, family] = JSON.parse(key);
-    if (version !== 'jelly-policy-v6' || typeof geometry !== 'string' || typeof family !== 'string') {
+    if (version !== 'jelly-policy-v7' || typeof geometry !== 'string' || typeof family !== 'string') {
       throw new Error('Invalid Jelly policy cache key');
     }
     hints.delete(key);
@@ -2828,7 +2828,7 @@ export function* createJellyPolicySearch(layout, S, options = {}) {
     options.secondTickOffset ?? null, options.openingProgressByAnchor ?? null, options.maxCriticalSeconds ?? null,
     options.jointPolicyScreening !== false,
   ]);
-  const policyCacheKey = JSON.stringify(['jelly-policy-v6', jellyLayoutKey(layout), policyFamily, {
+  const policyCacheKey = JSON.stringify(['jelly-policy-v7', jellyLayoutKey(layout), policyFamily, {
     trials, screeningTrials, seed: Math.floor(n(options.seed) || 1),
     frameTiming: options.frameTiming !== false, warmStart: options.policyWarmStart !== false,
   }]);
@@ -3155,12 +3155,16 @@ function pairedOperationConfidence(candidate, baseline, objective, expCellType) 
   if (!Array.isArray(candidateResults) || !Array.isArray(baselineResults)) return null;
   const count = Math.min(candidateResults.length, baselineResults.length);
   if (!count) return null;
+  const damageFallback = objective === 'clear'
+    && [candidateResults, baselineResults].every(results => results.every(result =>
+      result?.success === false && Number.isFinite(result.damage) && result.damage >= 0));
+  const comparisonObjective = damageFallback ? 'dps' : objective;
   const differences = [];
   let wins = 0;
   let ties = 0;
   for (let index = 0; index < count; index++) {
-    const difference = trialObjectiveValue(candidateResults[index], objective, expCellType)
-      - trialObjectiveValue(baselineResults[index], objective, expCellType);
+    const difference = trialObjectiveValue(candidateResults[index], comparisonObjective, expCellType)
+      - trialObjectiveValue(baselineResults[index], comparisonObjective, expCellType);
     differences.push(difference);
     if (difference > 0) wins++;
     else if (difference === 0) ties++;
@@ -3169,6 +3173,8 @@ function pairedOperationConfidence(candidate, baseline, objective, expCellType) 
   const margin = 1.96 * standardError(differences);
   return {
     trials: count,
+    objective: comparisonObjective,
+    fallback: damageFallback ? 'no-observed-clears' : null,
     chanceBeatsBaseline: (wins + 0.5 * ties) / count,
     meanDifference,
     low: meanDifference - margin,
@@ -5349,6 +5355,7 @@ function proxyObjectiveScore(layout, S, options) {
 function simulatedObjectiveScore(simulation, objective, expCellType = -1) {
   if (!simulation?.valid) return -Infinity;
   if (objective === 'clear') {
+    if (simulation.clearProbability === 0) return simulation.meanDamage;
     const clearTime = simulation.meanTime || 1e9;
     return simulation.clearProbability * 1e15 - clearTime * 1e6 + simulation.meanDamage;
   }

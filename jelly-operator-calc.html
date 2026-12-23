@@ -46,7 +46,7 @@ import { initSaveLoader } from './js/ui/save-loader.js';
 import { fmtVal } from './js/renderers/format.js';
 import { renderBreakdownTree, resetTreeCounter } from './js/ui/dash-breakdowns.js';
 import { CELL_NAMES, JELLY_COLS, JELLY_OBSTRUCTION_SLOTS, JELLY_SIZE, jellyRewards, jellyRewardTarget, jellySlotPlots, jellyUpgradeData, jellyUpgradeOrder } from './js/stats/data/w7/jelly-operator.js';
-import * as J from './js/stats/systems/w7/jelly-operator.js';
+import * as J from './js/stats/systems/w7/jelly-operator.js?v=zero-clear-damage-1';
 import { jellySearchAssignment } from './js/optimizers/jelly-coordinator.js';
 import { doubledUpgrades, menagerieDoublersOwned } from './js/stats/systems/w7/menagerie.js';
 import { buildSaveContext, computeShapesOwned } from './js/save/context.js';
@@ -508,7 +508,7 @@ function jellyWorkerContextFingerprint(){
 const JELLY_OPTIMIZER_CHECKPOINT_KEY='jelly-optimizer-checkpoint-v2';
 const JELLY_CHECKPOINT_DB='idleon-jelly-checkpoints';
 const JELLY_CHECKPOINT_STORE='checkpoints';
-const JELLY_CHECKPOINT_SCHEMA=3;
+const JELLY_CHECKPOINT_SCHEMA=4;
 let jellyCheckpointDbPromise=null;
 function jellyCheckpointDb(){
   if(jellyCheckpointDbPromise)return jellyCheckpointDbPromise;
@@ -688,6 +688,7 @@ function startParallelJellyAudit(){
   const stages=Array.from(new Set([512,1000,2048,4096,8192,cap].filter(value=>value<=cap))).sort((a,b)=>a-b);
   const candidateLayout=optimized.layout;
   const baselineLayout=optimized.savedLayout||J.jellyLayoutFromSave(saveData);
+  const auditObjective=optimized.pairedConfirmation?.vsSaved?.objective||optimized.objective;
   const candidatePolicy={
     fever:optimized.operation.fever,
     roidTiming:optimized.operation.roidTiming,
@@ -703,6 +704,7 @@ function startParallelJellyAudit(){
     J.jellyLayoutKey(candidateLayout),
     J.jellyLayoutKey(baselineLayout),
     optimized.objective,
+    auditObjective,
     optimized.expCellType,
     optimized.operation.representative?.obstruction,
     candidatePolicy,
@@ -761,7 +763,7 @@ function startParallelJellyAudit(){
     let offset=completed;
     for(let workerIndex=0;workerIndex<workerCount;workerIndex++){
       const trials=Math.floor(additional/workerCount)+(workerIndex<additional%workerCount?1:0);
-      const worker=new Worker('./js/workers/jelly-operator-worker.js',{type:'module'});
+      const worker=new Worker('./js/workers/jelly-operator-worker.js?v=zero-clear-damage-1',{type:'module'});
       jellyAuditWorkers.push(worker);
       const chunkOffset=offset;
       offset+=trials;
@@ -804,7 +806,7 @@ function startParallelJellyAudit(){
         baselineLayout,
         saveData,
         options:{
-          objective:optimized.objective,
+          objective:auditObjective,
           expCellType:optimized.expCellType,
           obstruction:optimized.operation.representative?.obstruction,
           candidatePolicy,
@@ -838,7 +840,7 @@ async function startParallelJellyOptimization(layout,options){
   const sharedMeasurements=consolidateWork&&options.measurementSharing!==false;
   const requestedWorkers=Math.max(1,Math.min(4,Number(options.searchWorkers)||1,options.finalistPooling===false?requestedStarts:4));
   const controlKey=jellyHash(JSON.stringify({
-    searchRevision:'compact-score-v12',
+    searchRevision:'zero-clear-damage-v13',
     discoverySharing:options.discoverySharing,
     constructionSharing:options.constructionSharing,
     constructionFastPath:options.constructionFastPath,
@@ -893,7 +895,7 @@ async function startParallelJellyOptimization(layout,options){
     workerStatus:{},
     assignments:{},
     paused:false,
-    schema:12,
+    schema:13,
   };
   let warmWorkersReused=0;
   try{
@@ -1599,7 +1601,7 @@ async function startParallelJellyOptimization(layout,options){
     const warmIndex=jellyWarmSearchWorkers.findIndex(candidate=>candidate._jellyContextKey===searchContextKey);
     const worker=warmIndex>=0
       ?jellyWarmSearchWorkers.splice(warmIndex,1)[0]
-      :new Worker('./js/workers/jelly-operator-worker.js',{type:'module'});
+      :new Worker('./js/workers/jelly-operator-worker.js?v=zero-clear-damage-1',{type:'module'});
     const reusedWorker=warmIndex>=0;
     if(reusedWorker)warmWorkersReused++;
     jellySearchWorkers.push(worker);
@@ -2049,7 +2051,7 @@ async function startParallelJellyCertification(initialLayout,options){
       const runMoveChunk=resumeToken=>{
         workerProgress.phase=`Certifying global moves on pass ${state.pass+1}${resumeToken?' (resumed frontier)':''}`;
         render();
-        const worker=new Worker('./js/workers/jelly-operator-worker.js',{type:'module'});
+        const worker=new Worker('./js/workers/jelly-operator-worker.js?v=zero-clear-damage-1',{type:'module'});
         jellyCertificationWorkers=[worker];
         worker.onmessage=event=>{
           const message=event.data||{};
@@ -2185,7 +2187,7 @@ async function startParallelJellyCertification(initialLayout,options){
       });
     };
     for(let workerIndex=0;workerIndex<workerCount;workerIndex++){
-      const worker=new Worker('./js/workers/jelly-operator-worker.js',{type:'module'});
+      const worker=new Worker('./js/workers/jelly-operator-worker.js?v=zero-clear-damage-1',{type:'module'});
       jellyCertificationWorkers.push(worker);
       worker.onmessage=event=>{
         const message=event.data||{};
@@ -2237,7 +2239,7 @@ function startJellyWorker(operation,payload){
   workerProgress={operation,phase:'Starting...',completed:0,total:1};
   workerError='';
   render();
-  const worker=new Worker('./js/workers/jelly-operator-worker.js',{type:'module'});
+  const worker=new Worker('./js/workers/jelly-operator-worker.js?v=zero-clear-damage-1',{type:'module'});
   jellyWorker=worker;
   worker.onmessage=event=>{
     const message=event.data||{};
@@ -3633,6 +3635,7 @@ function optimizerHtml(saved){
     const worstProxy=optimized.proxyAudit?.underRanked?.[0];
     const clearGain=savedOp?op.clearProbability-savedOp.clearProbability:0;
     const pairedSaved=optimized.pairedConfirmation?.vsSaved;
+    const damageFallback=pairedSaved?.fallback==='no-observed-clears';
     const challenger=optimized.challengerComparison;
     const freshAudit=optimized.postSelectionAudit||postSelectionAudit;
     const pairedStatus=pairedSaved?.classification||'unavailable';
@@ -3649,7 +3652,7 @@ function optimizerHtml(saved){
       'statistically-unresolved':'Statistically unresolved',
     }[freshAudit.classification]||freshAudit.classification):'';
     const pairedDifference=pairedSaved
-      ? (optimized.objective==='clear'
+      ? ((pairedSaved.objective||optimized.objective)==='clear'
         ? `${pairedSaved.meanDifference>=0?'+':''}${(pairedSaved.meanDifference*100).toFixed(2)} points`
         : `${pairedSaved.meanDifference>=0?'+':''}${fmt(pairedSaved.meanDifference)}`)
       : '—';
@@ -3690,7 +3693,7 @@ function optimizerHtml(saved){
         ${card('Optimizing for',esc(objectiveLabel),optimized.objective==='bloodcells'?'Bloodcell output determines the winner':'Bloodcells are reported but do not determine this winner')}
         ${savedOp?card('Saved clear probability',pct(savedOp.clearProbability),savedOp.successCount?`Median ${savedOp.medianTime.toFixed(2)} sec`:`${pct(savedOp.meanDamage/savedOp.representative.hp)} mean damage`):''}
         ${card('Recommended clear probability',pct(op.clearProbability),`${clearInterval(op)} 95% interval`)}
-        ${savedOp?card('Improvement',`${clearGain>=0?'+':''}${(clearGain*100).toFixed(2)} points`,op.successCount?`Median clear ${op.medianTime.toFixed(2)} sec`:`${pct(op.meanDamage/r.hp)} mean damage`):''}
+        ${savedOp?card(damageFallback?'Mean damage improvement':'Improvement',damageFallback?`${op.meanDamage-savedOp.meanDamage>=0?'+':''}${fmt(op.meanDamage-savedOp.meanDamage)}`:`${clearGain>=0?'+':''}${(clearGain*100).toFixed(2)} points`,op.successCount?`Median clear ${op.medianTime.toFixed(2)} sec`:`${pct(op.meanDamage/r.hp)} mean damage`):''}
         ${J.jellyUpgradeLevel(saveData,16)>0?card('Fever',feverModeName(op.fever)):''}
         ${spoilersVisible||J.jellyUpgradeLevel(saveData,29)>0?card('Stronkroid',roidTimingText(op.roidTiming,r.standardTime),'',stronkroidTooltip()):''}
         ${spoilersVisible||J.jellyUpgradeLevel(saveData,35)>0?card('Revival priority',esc(op.revivePolicy)):''}
@@ -3702,6 +3705,7 @@ function optimizerHtml(saved){
         ${freshAudit?card('Fresh winner audit',freshAuditStatus,`${fmt(freshAudit.trials)} independent paired trials · ${(freshAudit.chanceBeatsBaseline*100).toFixed(1)}% trial wins · ${freshAudit.rigorousMetric==='mean-clear-difference'?'clear difference':'normalized magnitude'} bound`):''}
       </div>
       ${auditProgressHtml()}
+      ${damageFallback?'<p class="note">Damage fallback: neither board cleared in the confirmation trials. This recommendation improves mean operation damage, not a confirmed increase in clear probability. The fresh audit also measures damage.</p>':''}
       ${optimizedStale?'<p class="bad">The save refreshed while this search was running. This recommendation uses the save from when the search started.</p>':''}
       ${optimized.search?.cheapScreening?'<p class="note">Reduced early policy screening was enabled. It can miss strong layout-policy combinations; surviving boards still receive full policy refinement and unchanged final trials.</p>':''}
       ${optimized.search?.jointPolicyScreening===false?'<p class="note">Faster Fever / timing screening was enabled during discovery and can miss a better layout. Finalists still receive full policy search, unchanged final trials and confirmation, and a separate fresh audit.</p>':''}
@@ -3753,7 +3757,7 @@ function optimizerHtml(saved){
           ${card('Exact regional repair',`${optimized.search?.exactRegionLayouts||0} repairs`,`${optimized.search?.exactRegionCompleteScopes||0} complete scopes · ${optimized.search?.exactRegionBudgetLimitedScopes||0} budget-limited`)}
           ${card('Simulation cache',`${optimized.search?.simulationCacheHits||0} reused`,`${optimized.search?.simulationCacheMisses||0} computed batches · ${optimized.search?.simulationCacheEntries!=null?`${fmtInt(optimized.search.simulationCacheEntries)} retained summaries · ${fmtInt(optimized.search.simulationTrialRecordsCompacted||0)} paired trial records compacted`:`${fmtInt(optimized.search?.simulationCacheTrialsTrimmed||0)} cached trial records released`}`)}
           ${optimized.adaptiveConfirmation?.triggered?card('Confirmation',`${optimized.adaptiveConfirmation.confirmedTrials} trials`,`${optimized.adaptiveConfirmation.validationTrials||0} validation trials`):''}
-          ${card('Paired vs saved',pairedStatusText,pairedSaved?`${pairedDifference}; ${pct(pairedSaved.chanceBeatsBaseline)} trial wins`:'Requires held-out confirmation')}
+          ${card(damageFallback?'Paired damage vs saved':'Paired vs saved',pairedStatusText,pairedSaved?`${pairedDifference}; ${pct(pairedSaved.chanceBeatsBaseline)} trial wins`:'Requires held-out confirmation')}
         </div>
         ${optimized.search?.diversitySummary?`<h3>Exploration coverage</h3><div class="cards">
           ${card('Distinct compositions',`At least ${fmtInt(optimized.search.diversitySummary.compositions)}`,`${fmtInt(optimized.search.diversitySummary.layouts)} layouts in the largest shard archive`)}
